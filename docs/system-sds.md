@@ -1,6 +1,6 @@
 # System-Level Software Design Specification (SDS)
 ## Project: Review, Feedback, and Survey System (PastelPulse)
-- **Version:** 1.0
+- **Version:** 1.1 (Updated for Deliverable 2 — Sprints 1–3 Baseline)
 - **Scope:** Architecture, Data Model, UI Theme & Conventions, API Design, Security, and Cloud Deployment Plan
 
 ---
@@ -70,6 +70,7 @@
    - `textValue` (String, Nullable)
 
 ### 2.3 Migrations & Reproducible Seed Data
+- **Deliverable 2 / Sprint 2–3 Schema Note:** No Prisma schema changes or new migrations are required for Sprint 2 or Sprint 3 (`FR-03`, `FR-07`, `FR-08`, `FR-09`, `FR-10`, `BR-05`, `O-2`, `O-3`). Existing `User`, `Campaign`, `Section`, `Question`, `ContentBlock`, `Submission`, and `Answer` models in `server/prisma/schema.prisma` support all workflows.
 - Schema changes are tracked via `prisma migrate dev` (and `prisma migrate deploy` in production).
 - Running `npm run db:seed` executes an idempotent `prisma/seed.ts` script creating:
   - `creator1@example.com` (Role: `CREATOR`, Password: `Password123!`)
@@ -132,9 +133,14 @@ The application implements a cohesive, high-contrast **Pastel Pink (`#fadadd`)**
 | `GET /api/auth/me` | `401` | Allowed (self) | Allowed (self) | Allowed (self) |
 | `GET /api/campaigns` | `401` | Allowed (`PUBLISHED` only) | Allowed (own campaigns) | Allowed (own campaigns) |
 | `POST /api/campaigns` | `401` | `403 Forbidden` | Allowed | Allowed |
-| `GET /api/campaigns/:id` | `401` | Allowed (if `PUBLISHED`) | `403 Forbidden` | Allowed |
+| `GET /api/campaigns/:id` | `401` | Allowed (if `PUBLISHED`; omits `creator.email`) | `403 Forbidden` | Allowed |
+| `PUT /api/campaigns/:id` | `401` | `403 Forbidden` | `403 Forbidden` | Allowed (only `DRAFT` with 0 submissions; else `409`) |
+| `PATCH /api/campaigns/:id/publish` | `401` | `403 Forbidden` | `403 Forbidden` | Allowed (`DRAFT -> PUBLISHED`, `>= 1` question) |
+| `PATCH /api/campaigns/:id/close` | `401` | `403 Forbidden` | `403 Forbidden` | Allowed (`PUBLISHED -> CLOSED`) |
 | `POST /api/campaigns/:id/submissions` | `401` | Allowed (once, if `PUBLISHED`) | `403 Forbidden` | `403 Forbidden` |
-| `GET /api/campaigns/:id/results` | `401` | `403 Forbidden` | `403 Forbidden` | Allowed |
+| `GET /api/submissions/mine` | `401` | Allowed (own submissions only) | `403 Forbidden` | `403 Forbidden` |
+| `GET /api/campaigns/:id/results` | `401` | `403 FORBIDDEN_OWNER_ACCESS` | `403 FORBIDDEN_OWNER_ACCESS` | Allowed (supports `?rating=1..5&q=...`) |
+| `GET /api/campaigns/:id/export` | `401` | `403 FORBIDDEN_OWNER_ACCESS` | `403 FORBIDDEN_OWNER_ACCESS` | Allowed (CSV attachment — Planned Sprint 3) |
 
 ### 4.3 Authentication & Session Lifecycle
 - **Login (`POST /api/auth/login`):** Looks up user by email, verifies password via `bcrypt.compare(plain, passwordHash)`. On success, signs a JWT (`{ userId, role }`, expiry `24h`) with `SESSION_SECRET` and sets cookie `pastelpulse_session` (`HttpOnly=true`, `SameSite=Lax`, `Secure` in production).

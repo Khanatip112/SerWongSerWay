@@ -2,7 +2,7 @@
 ## Project: Review, Feedback, and Survey System (PastelPulse)
 - **Course:** CPE 334 Introduction to Software Engineering in the Age of AI Agents (Semester 1/2026)
 - **Version:** 1.0 (Engineering Baseline)
-- **Status:** Approved for Sprint 1 Implementation
+- **Status:** Updated for Deliverable 2 (Sprints 1–3 Baseline)
 
 ---
 
@@ -84,3 +84,16 @@ Organizations, event organizers, and academic clubs frequently collect structure
 2. **Database-Backed / Stateless JWT HttpOnly Cookie Auth:** Authentication uses signed JWTs stored in `HttpOnly`, `SameSite=Lax` cookies. This avoids in-memory server session storage, ensuring seamless horizontal scaling and container restarts on Google Cloud Run in Lab 5.
 3. **Database-Level Uniqueness:** In addition to application-layer checks, `BR-01` is enforced at the PostgreSQL schema level via a composite unique constraint `@@unique([campaignId, respondentId])` on the `Submission` table to prevent race-condition duplicates.
 4. **Pastel Pink UI Theme:** User preference specifies `#fadadd` (Pastel Pink) as the primary brand accent, paired with high-contrast `#1a1a1a` (charcoal black) typography, `#ffffff` (pure white) surfaces/cards/tabs, `#dc2626` (crimson red) error states, and `#16a34a` (emerald green) success states.
+
+---
+
+## 8. Deliverable 2 Contract & Acceptance Criteria References (Sprints 2–3)
+- **Sprint 1 Baseline (`AC-01`–`AC-12`):** Defined in [sprint-1/contracts.md](docs/sprints/sprint-1/contracts.md).
+- **Sprint 2 Contracts (`AC-15`–`AC-24`):** Defined in [sprint-2/contracts.md](docs/sprints/sprint-2/contracts.md):
+  - `AC-15`–`AC-17` (`FR-03`, Issue `#43`): Publish `DRAFT -> PUBLISHED` (`>= 1` question), close `PUBLISHED -> CLOSED` (rejecting late submissions with `422`), and enforce `403 FORBIDDEN_OWNER_ACCESS`.
+  - `AC-18`–`AC-19` (`FR-07`, Issue `#44`): Respondent personal submission history (`GET /api/submissions/mine`) with strict `respondentId` isolation.
+  - `AC-20`–`AC-22` (`FR-08`, `BR-05`, Issue `#45`): Draft editing via `PUT /api/campaigns/:id`, post-submission/non-draft immutability (`409 CAMPAIGN_NOT_EDITABLE`), and owner-only `403`.
+  - `AC-23`–`AC-24` (`O-2`, `O-3`, Issue `#46`): Consistent `403 FORBIDDEN_OWNER_ACCESS` on `GET /api/campaigns/:id/results` and omission of `creator.email` from respondent-facing `GET /api/campaigns/:id`.
+- **Sprint 3 Contracts (`AC-25`–`AC-29`):** Defined in [sprint-3/contracts.md](docs/sprints/sprint-3/contracts.md):
+  - `AC-25`–`AC-27` (`FR-09`, Issue `#47` — Implementing in Deliverable 2): Filter/search results by `rating=1..5` and case-insensitive `q`, `400` on invalid rating bounds, and `403 FORBIDDEN_OWNER_ACCESS`.
+  - `AC-28`–`AC-29` (`FR-10`, Issue `#48` — Planned for Final Delivery Dec 13): Export campaign summary CSV (`GET /api/campaigns/:id/export`) for owner only (`403 FORBIDDEN_OWNER_ACCESS` for non-owners).
