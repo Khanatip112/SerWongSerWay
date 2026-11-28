@@ -20,8 +20,8 @@
     +-------------------+                                 +--------------------+                              +------------------+
 
 - **React Client:** Renders views, enforces client-side input feedback, and displays Loading, Empty, and Error states. Never trusted for authorization or business rule enforcement.
-- **Express REST API:** Verifies `HttpOnly` JWT session cookies, enforces role permissions (`CREATOR` vs. `RESPONDENT`) and ownership rules (`BR-04`), validates input payloads via Zod (`BR-03`), and executes Sprint 1 business rules (`BR-01`, `BR-02`); the proposed BR-06 revision rule is not implemented.
-- **PostgreSQL 16:** Persists users, campaigns, questions, submissions, and answers. Enforces relational integrity (`ON DELETE CASCADE`) and composite uniqueness (`@@unique([campaignId, respondentId])`); under proposed BR-06, revisions would replace answers under the existing submission row.
+- **Express REST API:** Verifies `HttpOnly` JWT session cookies, enforces role permissions (`CREATOR` vs. `RESPONDENT`) and ownership rules (`BR-04`), validates input payloads via Zod (`BR-03`), and executes BR-01, BR-02, and approved BR-06.
+- **PostgreSQL 16:** Persists users, campaigns, questions, submissions, and answers. Enforces relational integrity (`ON DELETE CASCADE`) and composite uniqueness (`@@unique([campaignId, respondentId])`); revisions replace answers under the existing submission row.
 
 ---
 
@@ -60,7 +60,7 @@
    - `id` (String, UUID, PK)
    - `campaignId` (String, FK -> `Campaign.id`, Not Null)
    - `respondentId` (String, FK -> `User.id`, Not Null)
-   - `submittedAt` (DateTime, Default `now()`; under proposed BR-06, updated on each successful revision)
+   - `submittedAt` (DateTime, Default `now()`; updated on each successful BR-06 revision)
    - **Constraint:** `@@unique([campaignId, respondentId])` — *Enforces the one-record invariant in BR-01*
 5. **`Answer`**
    - `id` (String, UUID, PK)
@@ -68,7 +68,7 @@
    - `questionId` (String, FK -> `Question.id`, Not Null)
    - `ratingValue` (Int, Nullable — must be `1..5` when `Question.type == RATING_5`)
    - `textValue` (String, Nullable)
-   - **Revision semantics (proposed):** Answers belong to the single current response. A successful revision atomically replaces the previous answer set; older answer versions are not retained.
+   - **Revision semantics:** Answers belong to the single current response. A successful revision atomically replaces the previous answer set; older answer versions are not retained.
 
 ### 2.3 Migrations & Reproducible Seed Data
 - Schema changes are tracked via `prisma migrate dev` (and `prisma migrate deploy` in production).
@@ -96,7 +96,7 @@ The application implements a cohesive, high-contrast **Pastel Pink (`#fadadd`)**
 | `--color-text-primary` | **`#1a1a1a`** | Primary body text, headings, form labels, and text inside `#fadadd` and `#ffffff` containers (Charcoal Black). | Contrast ratio > 14:1 on `#ffffff` and > 11:1 on `#fadadd` (WCAG AAA). |
 | `--color-text-muted` | **`#52525b`** | Secondary helper text, timestamps, and metadata captions. | Contrast ratio > 7:1 on `#ffffff`. |
 | `--color-accent-action` | **`#1a1a1a`** | Primary submit CTA buttons (`#1a1a1a` fill with `#ffffff` text, or `#fadadd` fill with `#1a1a1a` text and `2px solid #1a1a1a` border). | High-visibility primary action affordance. |
-| `--color-error` | **`#dc2626`** | Validation error messages, invalid field borders, duplicate submission alerts, and HTTP 403/422 banners (Crimson Red). | Paired with `#fef2f2` light red alert background. |
+| `--color-error` | **`#dc2626`** | Validation error messages, invalid field borders, submission-conflict alerts, and HTTP 403/422 banners (Crimson Red). | Paired with `#fef2f2` light red alert background. |
 | `--color-success` | **`#16a34a`** | Submission confirmation banners, passing status badges (`PUBLISHED`), and toast notifications (Emerald Green). | Paired with `#f0fdf4` light green alert background. |
 | `--color-warning` | **`#d97706`** | Closed campaign badges (`CLOSED`) and deadline warnings (Amber). | Paired with `#fffbeb` light amber background. |
 
@@ -105,7 +105,7 @@ The application implements a cohesive, high-contrast **Pastel Pink (`#fadadd`)**
   1. `/login`: Centered white card (`#ffffff`) on `#fdf6f7` background with `#fadadd` header accent; email/password form and inline red error banner (`#dc2626`).
   2. `/campaigns`: Role-adaptive dashboard. Displays white tab navigation (`All Open Surveys` / `My Campaigns` / `+ Create Campaign`) highlighted with `#fadadd` active tab indicators.
   3. `/campaigns/new` (`CREATOR` only): Form builder to add campaign metadata and dynamic rating/text questions.
-  4. `/campaigns/:id/respond` (`RESPONDENT` view): Clean white survey card displaying 1–5 star interactive buttons and text inputs. Under proposed FR-11/BR-06, an existing respondent can edit their saved answers while the campaign remains open.
+  4. `/campaigns/:id/respond` (`RESPONDENT` view): Clean white survey card displaying 1–5 star interactive buttons and text inputs. An existing respondent can edit their saved answers while the campaign remains open; closed or expired campaigns do not expose an editable form.
   5. `/campaigns/:id/results` (`CREATOR` owner view): Summary KPI cards (Total Responses, Average Rating) and itemized feedback table on white surfaces.
 - **Mandatory UI States:**
   - **Validation State:** Inline `#dc2626` error text directly beneath invalid fields plus a top alert summary when API returns `400`, `409`, or `422`.
@@ -123,7 +123,7 @@ The application implements a cohesive, high-contrast **Pastel Pink (`#fadadd`)**
 - Standard Success Envelope: `{ "data": <payload> }`
 - Standard Error Envelope (no stack traces leaked):
   `{ "error": { "code": "ERROR_CODE", "message": "Human-readable explanation", "details": [] } }`
-- Standard HTTP Status Codes: `200 OK` (successful response revision under proposed BR-06), `201 Created` (first submission), `400 Bad Request` (validation), `401 Unauthorized` (unauthenticated), `403 Forbidden` (role/ownership denied), `404 Not Found`, `409 Conflict` (concurrent submission write conflict under proposed BR-06), `422 Unprocessable Entity` (closed campaign rule).
+- Standard HTTP Status Codes: `200 OK` (successful response revision under approved BR-06), `201 Created` (first submission), `400 Bad Request` (validation), `401 Unauthorized` (unauthenticated), `403 Forbidden` (role/ownership denied), `404 Not Found`, `409 Conflict` (`SUBMISSION_CONFLICT` for concurrent first submissions), `422 Unprocessable Entity` (closed campaign rule).
 
 ### 4.2 Role & Ownership Permission Matrix (`BR-04`)
 | Operation / Endpoint | Unauthenticated | `RESPONDENT` | `CREATOR` (Non-Owner) | `CREATOR` (Owner) |
@@ -134,7 +134,7 @@ The application implements a cohesive, high-contrast **Pastel Pink (`#fadadd`)**
 | `GET /api/campaigns` | `401` | Allowed (`PUBLISHED` only) | Allowed (own campaigns) | Allowed (own campaigns) |
 | `POST /api/campaigns` | `401` | `403 Forbidden` | Allowed | Allowed |
 | `GET /api/campaigns/:id` | `401` | Allowed (if `PUBLISHED`) | `403 Forbidden` | Allowed |
-| `POST /api/campaigns/:id/submissions` | `401` | Allowed to submit or revise own response if `PUBLISHED` and open (proposed BR-06) | `403 Forbidden` | `403 Forbidden` |
+| `POST /api/campaigns/:id/submissions` | `401` | Allowed to submit or revise own response if `PUBLISHED` and open (approved BR-06) | `403 Forbidden` | `403 Forbidden` |
 | `GET /api/campaigns/:id/results` | `401` | `403 Forbidden` | `403 Forbidden` | Allowed |
 
 ### 4.3 Authentication & Session Lifecycle
@@ -142,7 +142,7 @@ The application implements a cohesive, high-contrast **Pastel Pink (`#fadadd`)**
 - **Current User (`GET /api/auth/me`):** Middleware verifies JWT signature and expiry, queries current user record from PostgreSQL, and attaches `req.user`.
 - **Logout (`POST /api/auth/logout`):** Clears `pastelpulse_session` cookie (`Max-Age=0`) and returns `200 OK`. Subsequent requests to protected endpoints immediately receive `401 Unauthorized`.
 
-### 4.4 Submission Revision (Proposed Lab 7 Amendment)
+### 4.4 Submission Revision (Approved Lab 7 Amendment)
 
 - The existing `POST /api/campaigns/:id/submissions` endpoint remains the only
   submission endpoint. The authenticated identity supplies `respondentId`;
@@ -165,6 +165,8 @@ The application implements a cohesive, high-contrast **Pastel Pink (`#fadadd`)**
 - This amendment has no schema migration requirement. Historical submissions
   are not backfilled; each future revision overwrites that respondent's prior
   answer set and timestamp, with no revision audit history.
+- Implementation and test status: implemented on `feature/lab7-tdd`; see
+  [Lab 7 evidence](./lab-07/evidence/).
 
 ---
 

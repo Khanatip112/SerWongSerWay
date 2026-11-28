@@ -42,19 +42,42 @@ if (!parsedEnv.success) {
 }
 
 function resolveDatabaseUrl(): string {
-  if (process.env.TEST_DATABASE_URL) {
-    return process.env.TEST_DATABASE_URL;
-  }
   if (process.env.NODE_ENV === 'test') {
-    if (
-      process.env.DATABASE_URL &&
-      !process.env.DATABASE_URL.includes('localhost:5432') &&
-      !process.env.DATABASE_URL.includes('127.0.0.1:5432')
-    ) {
-      return process.env.DATABASE_URL;
+    const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+    if (!testDatabaseUrl) {
+      throw new Error('TEST_DATABASE_URL is required in test mode; refusing unsafe database fallback.');
     }
-    return 'postgresql://postgres:postgres@localhost:5433/pastelpulse?schema=public';
+
+    let parsedTestDatabaseUrl: URL;
+    try {
+      parsedTestDatabaseUrl = new URL(testDatabaseUrl);
+    } catch {
+      throw new Error('TEST_DATABASE_URL must be a valid PostgreSQL URL for a dedicated local test database.');
+    }
+
+    const databaseName = decodeURIComponent(parsedTestDatabaseUrl.pathname.slice(1));
+    if (
+      !['postgres:', 'postgresql:'].includes(parsedTestDatabaseUrl.protocol) ||
+      !['localhost', '127.0.0.1'].includes(parsedTestDatabaseUrl.hostname) ||
+      !parsedTestDatabaseUrl.port ||
+      Number(parsedTestDatabaseUrl.port) <= 5434 ||
+      parsedTestDatabaseUrl.username !== 'pastelpulse_test_user' ||
+      databaseName !== 'pastelpulse_test'
+    ) {
+      throw new Error(
+        'TEST_DATABASE_URL must use localhost on an unused port above 5434 with database pastelpulse_test and user pastelpulse_test_user.'
+      );
+    }
+
+    if (process.env.DATABASE_URL && process.env.DATABASE_URL !== testDatabaseUrl) {
+      throw new Error('DATABASE_URL must match TEST_DATABASE_URL in test mode.');
+    }
+
+    return testDatabaseUrl;
   }
+
+  if (process.env.TEST_DATABASE_URL) return process.env.TEST_DATABASE_URL;
+
   return (
     process.env.DATABASE_URL ||
     'postgresql://postgres:postgres@localhost:5432/pastelpulse?schema=public'

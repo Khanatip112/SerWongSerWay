@@ -1,6 +1,7 @@
 # Lab 7 Engineering Contract — Revise an Existing Response
 
-**Status:** Proposed before implementation; teammate review pending.  
+**Status:** Approved in PR #52 and implemented on `feature/lab7-tdd`; execution
+evidence is recorded under [evidence/](./evidence/).
 **Requirement IDs:** FR-11, BR-06.  
 **Affected baseline behavior:** FR-05 / BR-01 in F-03, AC-08 / TEST-08.
 
@@ -180,12 +181,13 @@ accepted from the request body.
 
 ## 6. Software Test Specification additions
 
-These are planned tests, not test results:
+These test definitions specify the contract; actual execution results are
+recorded in the Lab 7 evidence reports:
 
 | Test ID | AC | Level | Preconditions and action | Expected result |
 |---|---|---|---|---|
 | TEST-13 | AC-13 | API / PostgreSQL integration | As a seeded respondent, submit valid answers to an open campaign, then submit a different valid set to the same campaign. Query submission and answers after each call. | First response is `201`; revision is `200` with `updated: true` and same submission ID. Exactly one row exists; timestamp reflects the later request; persisted answers exactly match the latest payload. |
-| TEST-14 | AC-14 | API / PostgreSQL integration | Create an initial valid response; attempt an invalid replacement, then a replacement after closing/expiring the campaign. Also call as anonymous and as a Creator. | Invalid is `400`, closed/expired is `422`, anonymous is `401`, Creator is `403`. Each rejected update leaves the original ID, timestamp, count, and answers unchanged. |
+| TEST-14 | AC-14 | API / PostgreSQL integration | Create an initial valid response; attempt an invalid replacement, then a replacement after closing/expiring the campaign. Also call as anonymous and as a Creator. Separately force concurrent first-submission lookups. | Invalid is `400`, closed/expired is `422`, anonymous is `401`, Creator is `403`. Each rejected update leaves the original ID, timestamp, count, and answers unchanged. Concurrent first creates retain one row and the losing request returns `409 SUBMISSION_CONFLICT`. |
 | TEST-15 | AC-15 | E2E (Playwright) | Respondent has an existing response to a still-open published campaign; use the real API and isolated test database. | Open the campaign and verify saved answers populate editable controls; change an answer and submit; verify success feedback and, after reopening/refetching, the revised answer is displayed. |
 
 The baseline TEST-08 duplicate rejection remains documented as historical
@@ -200,7 +202,7 @@ ownership.
 | Revision | Change | Status |
 |---|---|---|
 | Sprint 1 baseline | BR-01 rejected all duplicate submissions; TEST-08 verified `409` and one stored row. | Accepted historical behavior. |
-| Lab 7 proposal | Add FR-11/BR-06: revise existing answers in place while open; keep one row, preserve original baseline wording in history. | Proposed; teammate review pending; not implemented. |
+| Lab 7 amendment | Add FR-11/BR-06: revise existing answers in place while open; keep one row, preserve original baseline wording in history. | Approved in PR #52; implemented on `feature/lab7-tdd`; see [RED](./evidence/red-test.md), [GREEN](./evidence/green-test.md), and [regression](./evidence/regression-report.md) evidence. |
 
-No instructor/TA approval requirement is added. Implementation must wait until
-this engineering contract and second-member review are complete.
+No instructor/TA approval requirement is added. Implementation proceeded after
+the second-member approval recorded on PR #52.
