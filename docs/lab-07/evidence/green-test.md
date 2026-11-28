@@ -2,6 +2,10 @@
 
 ## Targeted tests
 
+This is the historical targeted GREEN run on the implementation SHA listed
+below. The latest local verification, which could not connect to PostgreSQL,
+is documented in the [current regression report](./regression-report.md).
+
 - **Pre-change application SHA:** `1412fdae4dc487bdfd81c9e93f985252fd0d1cf3`
 - **Tested implementation commit SHA:** `203465aade8afdbd26cfd5c2a209fd7c5c30644d`
 - **Test file:** `server/src/test/sprint1.test.ts`

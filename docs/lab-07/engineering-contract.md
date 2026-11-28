@@ -189,7 +189,7 @@ results ownership.
 |---|---|---|
 | Sprint 1 baseline | BR-01 rejected all duplicate submissions; TEST-08 verified `409` and one stored row. | Accepted historical behavior. |
 | Lab 7 proposal | Add FR-11/BR-06: revise existing answers in place while open; keep one row, preserve original baseline wording in history. | Teammate-approved in PR #37 before implementation. |
-| Issue #2 implementation | Validate revisions before atomically replacing answers and updating `submittedAt`; prefill the respondent form for open campaigns. | Implemented; TEST-13/TEST-14 GREEN and regression evidence recorded. |
+| Issue #2 implementation | Validate revisions before atomically replacing answers and updating `submittedAt`; prefill the respondent form for open campaigns. | Implemented. TEST-13/TEST-14 passed in the recorded GREEN run; current local regression rerun is blocked by unavailable PostgreSQL, as documented in the regression report. |
 
 No instructor/TA approval requirement is added. The second-member contract
 review is recorded in PR #37; implementation may proceed under this reviewed
