@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import Alert from '../components/Alert.js';
+import { apiFetch } from '../api/client.js';
 import { CampaignResults } from '../types/index.js';
 
 export const ResultsPage: React.FC = () => {
@@ -9,14 +10,30 @@ export const ResultsPage: React.FC = () => {
 
   const [results, setResults] = useState<CampaignResults | null>(null);
   const [loading, setLoading] = useState(true);
+  const [filtering, setFiltering] = useState(false);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [closing, setClosing] = useState(false);
 
-  useEffect(() => {
-    const fetchResults = async () => {
-      setLoading(true);
+  const [ratingFilter, setRatingFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchResults = useCallback(
+    async (rating: string, q: string, initial = false) => {
+      if (initial) {
+        setLoading(true);
+      } else {
+        setFiltering(true);
+      }
       setError('');
       try {
-        const res = await fetch(`/api/campaigns/${id}/results`);
+        const params = new URLSearchParams();
+        if (rating) params.set('rating', rating);
+        if (q.trim()) params.set('q', q.trim());
+        const queryString = params.toString();
+        const url = `/api/campaigns/${id}/results${queryString ? `?${queryString}` : ''}`;
+
+        const res = await apiFetch(url);
         const body = await res.json();
         if (res.ok) {
           setResults(body.data);
@@ -37,11 +54,52 @@ export const ResultsPage: React.FC = () => {
         setError('Network error fetching results.');
       } finally {
         setLoading(false);
+        setFiltering(false);
       }
-    };
+    },
+    [id, navigate]
+  );
 
-    fetchResults();
-  }, [id, navigate]);
+  useEffect(() => {
+    fetchResults('', '', true);
+  }, [fetchResults]);
+
+  const handleRatingChange = (newRating: string) => {
+    setRatingFilter(newRating);
+    fetchResults(newRating, searchQuery);
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchResults(ratingFilter, searchQuery);
+  };
+
+  const handleClearFilters = () => {
+    setRatingFilter('');
+    setSearchQuery('');
+    fetchResults('', '');
+  };
+
+  const handleCloseSurvey = async () => {
+    if (!id) return;
+    setClosing(true);
+    setActionError('');
+    try {
+      const res = await apiFetch(`/api/campaigns/${id}/close`, { method: 'PATCH' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(body.error?.message || 'Failed to close survey.');
+        return;
+      }
+      setResults((prev) =>
+        prev ? { ...prev, campaign: { ...prev.campaign, status: 'CLOSED' } } : prev
+      );
+    } catch {
+      setActionError('Network error closing survey.');
+    } finally {
+      setClosing(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -101,14 +159,31 @@ export const ResultsPage: React.FC = () => {
           </p>
         </div>
 
-        <Link
-          to="/campaigns"
-          className="btn-outline"
-          style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
-        >
-          ← Back to Surveys
-        </Link>
+        <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0, alignItems: 'center' }}>
+          {campaign.status === 'PUBLISHED' && (
+            <button
+              type="button"
+              className="btn-outline"
+              disabled={closing}
+              onClick={handleCloseSurvey}
+              style={{ whiteSpace: 'nowrap' }}
+            >
+              {closing ? 'Closing...' : 'Close Survey'}
+            </button>
+          )}
+          <Link
+            to="/campaigns"
+            className="btn-outline"
+            style={{ whiteSpace: 'nowrap' }}
+          >
+            ← Back to Surveys
+          </Link>
+        </div>
       </div>
+
+      {actionError && (
+        <Alert type="error" message={actionError} onClose={() => setActionError('')} />
+      )}
 
       {/* KPI Summary Cards */}
       <div
@@ -161,6 +236,70 @@ export const ResultsPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Filter & Search Bar (FR-09) */}
+      <form
+        onSubmit={handleSearchSubmit}
+        className="card"
+        style={{
+          width: '100%',
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+          alignItems: 'center',
+          marginBottom: '1.5rem',
+          backgroundColor: '#ffffff',
+          border: '1px solid var(--color-border-subtle)',
+        }}
+      >
+        <select
+          aria-label="Filter by rating"
+          value={ratingFilter}
+          onChange={(e) => handleRatingChange(e.target.value)}
+          style={{
+            padding: '0.5rem 0.75rem',
+            borderRadius: '6px',
+            border: '1px solid var(--color-border-subtle)',
+            backgroundColor: ratingFilter ? 'var(--color-brand-pastel)' : '#ffffff',
+            color: 'var(--color-text-primary)',
+            fontSize: '0.9rem',
+          }}
+        >
+          <option value="">All Ratings</option>
+          <option value="5">5 Stars</option>
+          <option value="4">4 Stars</option>
+          <option value="3">3 Stars</option>
+          <option value="2">2 Stars</option>
+          <option value="1">1 Star</option>
+        </select>
+
+        <input
+          type="text"
+          aria-label="Search feedback comments"
+          placeholder="Search feedback comments..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          style={{
+            flex: '1 1 220px',
+            padding: '0.5rem 0.75rem',
+            borderRadius: '6px',
+            border: '1px solid var(--color-border-subtle)',
+            color: 'var(--color-text-primary)',
+            fontSize: '0.9rem',
+          }}
+        />
+
+        <button type="submit" className="btn-primary" disabled={filtering}>
+          {filtering ? 'Filtering...' : 'Search'}
+        </button>
+
+        {(ratingFilter || searchQuery) && (
+          <button type="button" className="btn-outline" onClick={handleClearFilters}>
+            Clear Filters
+          </button>
+        )}
+      </form>
+
       {/* Submissions Section */}
       <div style={{ width: '100%', boxSizing: 'border-box' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--color-text-primary)' }}>
@@ -169,9 +308,16 @@ export const ResultsPage: React.FC = () => {
 
         {submissions.length === 0 ? (
           <div className="card" style={{ width: '100%', boxSizing: 'border-box', textAlign: 'center', padding: '3rem' }}>
-            <p style={{ color: 'var(--color-text-muted)' }}>
-              No feedback submissions received yet for this survey.
+            <p style={{ color: 'var(--color-text-muted)', marginBottom: ratingFilter || searchQuery ? '1rem' : 0 }}>
+              {ratingFilter || searchQuery
+                ? 'No submissions match the selected filters.'
+                : 'No feedback submissions received yet for this survey.'}
             </p>
+            {(ratingFilter || searchQuery) && (
+              <button type="button" className="btn-outline" onClick={handleClearFilters}>
+                Clear Filters
+              </button>
+            )}
           </div>
         ) : (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
