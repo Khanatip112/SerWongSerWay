@@ -32,13 +32,14 @@ For the accepted Sprint 1 baseline, core domain rules (`TEST-08` duplicate preve
 2. Write automated tests (`TEST-08`, `TEST-09`, `TEST-11`) before implementing the rule guards, run `npm test`, and capture failing test output (`RED`).
 3. Implement backend validation/guards and Prisma constraints, re-run `npm test`, and capture passing test output (`GREEN`).
 
-### Lab 7 Maintenance TDD Gate
+### Lab 7 Maintenance TDD and Verification Record
 
-Before implementing FR-11/BR-06, the engineering contract and second-member
-review must be complete. Add/adjust TEST-13 and TEST-14 first, verify the
-revision and failure-preserves-data expectations, then implement and run the
-targeted tests. This proposal records no RED/GREEN output and does not claim
-that these tests have been implemented or executed.
+The FR-11/BR-06 engineering contract and second-member review were completed
+in PR #37. TEST-13/TEST-14 were added before the implementation in PR #38;
+the original RED/GREEN execution evidence is retained in
+`docs/lab-07/evidence/red-test.md` and `green-test.md`. Current rerun results
+and environment limitations are recorded in
+`docs/lab-07/evidence/regression-report.md`.
 
 ---
 

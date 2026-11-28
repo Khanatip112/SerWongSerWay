@@ -386,8 +386,11 @@ describe('API: draft, branching submission and grid validation', () => {
   });
 
   afterAll(async () => {
-    await cleanupTestRecords();
-    await prisma.$disconnect();
+    try {
+      await cleanupTestRecords();
+    } finally {
+      await prisma.$disconnect();
+    }
   });
 
   const creatorCookie = async () =>

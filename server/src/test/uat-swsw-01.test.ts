@@ -14,27 +14,18 @@ describe('UAT-SWSW-01 (AC-07, AC-10): Published campaign immutability & answer d
   const prisma = getTestPrisma();
 
   beforeAll(async () => {
-    try {
-      await ensureDatabaseSeeded();
-    } catch (e) {
-      console.warn('Database seed setup encountered error or DB not reachable:', e);
-    }
+    await ensureDatabaseSeeded();
   });
 
   beforeEach(async () => {
-    try {
-      await cleanupTestRecords();
-    } catch {
-      // Allow test assertions to proceed cleanly if DB is unavailable
-    }
+    await cleanupTestRecords();
   });
 
   afterAll(async () => {
     try {
       await cleanupTestRecords();
+    } finally {
       await prisma.$disconnect();
-    } catch {
-      // Ignore disconnect errors
     }
   });
 

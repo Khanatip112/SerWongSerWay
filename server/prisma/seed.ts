@@ -1,9 +1,17 @@
 import { PrismaClient, Prisma, UserRole, CampaignStatus, QuestionType } from '@prisma/client';
 import bcrypt from 'bcrypt';
 
+function assertSeedingAllowed(): void {
+  if (process.env.NODE_ENV === 'test') {
+    throw new Error('The standalone seed script cannot be used in test mode.');
+  }
+}
+
+assertSeedingAllowed();
 const prisma = new PrismaClient();
 
 export async function main() {
+  assertSeedingAllowed();
   console.log('🌱 Starting database seeding...');
 
   // ดึงรหัสผ่านแยกตามบัญชี (ใช้ SEED_DEFAULT_PASSWORD เป็นค่าสำรองเผื่อไว้ได้)

@@ -41,19 +41,69 @@ if (!parsedEnv.success) {
   throw new Error('Environment configuration validation failed');
 }
 
-function resolveDatabaseUrl(): string {
-  if (process.env.TEST_DATABASE_URL) {
-    return process.env.TEST_DATABASE_URL;
+function parsePostgresDatabaseUrl(
+  value: string,
+  variableName: string
+): { databaseName: string; hostname: string } {
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    throw new Error(`${variableName} must be a valid PostgreSQL URL.`);
   }
+
+  if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') {
+    throw new Error(`${variableName} must use the postgres: or postgresql: protocol.`);
+  }
+  if (!url.hostname) {
+    throw new Error(`${variableName} must include a database host.`);
+  }
+
+  let databaseName: string;
+  try {
+    databaseName = decodeURIComponent(url.pathname.slice(1));
+  } catch {
+    throw new Error(`${variableName} must include a valid database name.`);
+  }
+  if (!databaseName || databaseName.includes('/')) {
+    throw new Error(`${variableName} must include a valid database name.`);
+  }
+
+  return {
+    databaseName,
+    hostname: url.hostname.toLowerCase().replace(/^\[|\]$/g, ''),
+  };
+}
+
+function resolveTestDatabaseUrl(): string {
+  const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
+  if (!testDatabaseUrl) {
+    throw new Error('TEST_DATABASE_URL is required when NODE_ENV=test.');
+  }
+
+  const testDatabase = parsePostgresDatabaseUrl(testDatabaseUrl, 'TEST_DATABASE_URL');
+  if (!['localhost', '127.0.0.1', '::1'].includes(testDatabase.hostname)) {
+    throw new Error('TEST_DATABASE_URL must use localhost, 127.0.0.1, or ::1 as its host.');
+  }
+  if (!testDatabase.databaseName.toLowerCase().endsWith('_test')) {
+    throw new Error('The TEST_DATABASE_URL database name must end with "_test".');
+  }
+  const applicationDatabaseUrl = process.env.DATABASE_URL ?? parsedEnv.data.DATABASE_URL;
+  const applicationDatabase = parsePostgresDatabaseUrl(
+    applicationDatabaseUrl,
+    'DATABASE_URL'
+  );
+  if (testDatabase.databaseName.toLowerCase() === applicationDatabase.databaseName.toLowerCase()) {
+    throw new Error('TEST_DATABASE_URL must target a different database than DATABASE_URL.');
+  }
+
+  process.env.TEST_DATABASE_URL = testDatabaseUrl;
+  return testDatabaseUrl;
+}
+
+function resolveDatabaseUrl(): string {
   if (process.env.NODE_ENV === 'test') {
-    if (
-      process.env.DATABASE_URL &&
-      !process.env.DATABASE_URL.includes('localhost:5432') &&
-      !process.env.DATABASE_URL.includes('127.0.0.1:5432')
-    ) {
-      return process.env.DATABASE_URL;
-    }
-    return 'postgresql://postgres:postgres@localhost:5433/pastelpulse?schema=public';
+    return resolveTestDatabaseUrl();
   }
   return (
     process.env.DATABASE_URL ||
@@ -68,3 +118,15 @@ export const config = {
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || parsedEnv.data.CLIENT_ORIGIN,
   NODE_ENV: (process.env.NODE_ENV as 'development' | 'test' | 'production') || parsedEnv.data.NODE_ENV,
 };
+
+export function getValidatedTestDatabaseUrl(): string {
+  const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
+  if (
+    config.NODE_ENV !== 'test' ||
+    !testDatabaseUrl ||
+    testDatabaseUrl !== config.DATABASE_URL
+  ) {
+    throw new Error('A validated TEST_DATABASE_URL is required before creating a test PrismaClient.');
+  }
+  return config.DATABASE_URL;
+}

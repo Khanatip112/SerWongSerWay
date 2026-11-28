@@ -1,6 +1,6 @@
 # Lab 7 Engineering Contract — Revise an Existing Response
 
-**Status:** Proposed before implementation; teammate review pending.  
+**Status:** Teammate-approved in PR #37 before implementation; Issue #2 implementation completed.
 **Requirement IDs:** FR-11, BR-06.  
 **Affected baseline behavior:** FR-05 / BR-01 in F-03, AC-08 / TEST-08.
 
@@ -123,7 +123,8 @@ accepted from the request body.
 
 - At exactly `closesAt`, and after it, a revision is not allowed; return
   `422 Unprocessable Entity` with `CAMPAIGN_NOT_OPEN`.
-- A `DRAFT` or `CLOSED` campaign returns `422` and changes no saved data.
+- A submission to a `DRAFT` or `CLOSED` campaign returns `422` and changes no
+  saved data.
 - Missing campaign returns `404`; no saved data changes.
 - Malformed payload, unknown question, missing required answer, or invalid
   rating returns `400`; the existing saved answers and timestamp remain
@@ -136,6 +137,18 @@ accepted from the request body.
   partially replaced answer set. The implementation may return a conflict for
   a racing request; the sequential valid-revision behavior above remains
   `200 OK`.
+
+### Respondent access to campaign details after closure
+
+- An authenticated respondent may retrieve a `CLOSED` campaign's details only
+  when the authenticated respondent already has a submission for that exact
+  campaign. The response includes that respondent's own saved answers and
+  `hasSubmitted: true`, allowing the client to display them read-only.
+- A respondent without an existing submission, or any respondent requesting a
+  `DRAFT` campaign, receives `403 Forbidden`. A respondent never receives
+  another respondent's submission.
+- Read-only detail access does not permit writes. Submission attempts for a
+  closed or expired campaign remain rejected with `422 CAMPAIGN_NOT_OPEN`.
 
 ## 5. Acceptance Criteria
 
@@ -164,14 +177,32 @@ accepted from the request body.
 - **Then** the API returns `401` or `403`, respectively, and reveals or changes
   no submission data.
 
+### AC-15 — Closed campaign details are read-only and respondent-isolated
+
+- **Given** a respondent has a saved submission to a `CLOSED` campaign
+- **When** they request that campaign's details
+- **Then** the API returns `200` with only their saved answers, and the client
+  displays those answers without edit or submit controls.
+- **Given** a respondent without a saved submission (including one whose
+  submission belongs to someone else), or a respondent requesting a `DRAFT`
+  campaign
+- **When** they request campaign details
+- **Then** the API returns `403` and does not reveal submission data.
+- Submission writes remain rejected after closure under BR-02.
+
 ## 6. Software Test Specification additions
 
-These are planned tests, not test results:
+The specifications below define the test coverage; actual RED, GREEN, and
+regression outcomes are recorded in
+[RED evidence](./evidence/red-test.md),
+[GREEN evidence](./evidence/green-test.md), and
+[the regression report](./evidence/regression-report.md).
 
 | Test ID | AC | Level | Preconditions and action | Expected result |
 |---|---|---|---|---|
 | TEST-13 | AC-13 | API / PostgreSQL integration | As a seeded respondent, submit valid answers to an open campaign, then submit a different valid set to the same campaign. Query submission and answers after each call. | First response is `201`; revision is `200` with `updated: true` and same submission ID. Exactly one row exists; timestamp reflects the later request; persisted answers exactly match the latest payload. |
 | TEST-14 | AC-14 | API / PostgreSQL integration | Create an initial valid response; attempt an invalid replacement, then a replacement after closing/expiring the campaign. Also call as anonymous and as a Creator. | Invalid is `400`, closed/expired is `422`, anonymous is `401`, Creator is `403`. Each rejected update leaves the original ID, timestamp, count, and answers unchanged. |
+| TEST-15 | AC-15 | API / PostgreSQL integration | Create a respondent submission, close the campaign, and request details as that respondent and as a respondent without their own submission; also request details while the campaign is a draft. | The original respondent receives `200` with only their saved answers; the respondent without their own submission and draft request receive `403`. Closed/expired submission writes remain rejected. |
 
 The baseline TEST-08 duplicate rejection remains documented as historical
 Sprint 1 evidence; it is superseded for current revision semantics by TEST-13
@@ -184,7 +215,9 @@ results ownership.
 | Revision | Change | Status |
 |---|---|---|
 | Sprint 1 baseline | BR-01 rejected all duplicate submissions; TEST-08 verified `409` and one stored row. | Accepted historical behavior. |
-| Lab 7 proposal | Add FR-11/BR-06: revise existing answers in place while open; keep one row, preserve original baseline wording in history. | Proposed; teammate review pending; not implemented. |
+| Lab 7 proposal | Add FR-11/BR-06: revise existing answers in place while open; keep one row, preserve original baseline wording in history. | Teammate-approved in PR #37 before implementation. |
+| Issue #2 implementation | Validate revisions before atomically replacing answers and updating `submittedAt`; prefill the respondent form for open campaigns. | Implemented. TEST-13/TEST-14 passed in the recorded GREEN run; current local regression rerun is blocked by unavailable PostgreSQL, as documented in the regression report. |
 
-No instructor/TA approval requirement is added. Implementation must wait until
-this engineering contract and second-member review are complete.
+No instructor/TA approval requirement is added. The second-member contract
+review is recorded in PR #37; implementation may proceed under this reviewed
+contract.

@@ -20,7 +20,7 @@ test.describe('TEST-12 (AC-12, NFR-04, NFR-05): End-to-End User Journey', () => 
     expect(body.database).toBe('connected');
   });
 
-  test('Full User Journey: Creator & Respondent Flow with Theme & Error Validation', async ({ page }) => {
+  test('Full User Journey: Creator & Respondent Flow with Theme & Response Revision', async ({ page }) => {
     // 1. Visit application and check Pastel Pink theme on header
     await page.goto('/');
 
@@ -48,11 +48,13 @@ test.describe('TEST-12 (AC-12, NFR-04, NFR-05): End-to-End User Journey', () => 
     const campaignTitle = `E2E Review Survey ${Date.now()}`;
     await page.fill('input[name="title"]', campaignTitle);
     await page.fill('textarea[name="description"]', 'E2E automated survey description');
-    
-    // Add question
-    if (await page.locator('button:has-text("Add Question")').isVisible()) {
-      await page.click('button:has-text("Add Question")');
-    }
+    const closingDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const localClosingDateTime = new Date(
+      closingDate.getTime() - closingDate.getTimezoneOffset() * 60 * 1000
+    )
+      .toISOString()
+      .slice(0, 16);
+    await page.fill('input[name="closesAt"]', localClosingDateTime);
     await page.fill('input[name="questions[0].prompt"], input[placeholder*="prompt" i]', 'Overall rating');
     await page.click('button[type="submit"]:has-text("Publish"), button[type="submit"]:has-text("Create")');
 
@@ -79,24 +81,12 @@ test.describe('TEST-12 (AC-12, NFR-04, NFR-05): End-to-End User Journey', () => 
     // Confirm success message
     await expect(page.locator('text=/submitted|thank you|success/i')).toBeVisible();
 
-    // 7. Duplicate submission attempt (BR-01)
+    // 7. Revise the existing response while the campaign is open (FR-11 / BR-06)
     await page.goto('/campaigns');
     await page.click(`text=${campaignTitle}`);
-    if (await page.locator('button[type="submit"]:has-text("Submit")').isVisible()) {
-      await page.click('button[data-rating="5"], input[value="5"], button:has-text("5")');
-      await page.click('button[type="submit"]:has-text("Submit")');
-    }
-
-    // Must show crimson red (#dc2626) duplicate submission alert
-    const errorAlert = page.locator('[role="alert"], .error-banner, .alert-error');
-    await expect(errorAlert).toBeVisible();
-    await expect(errorAlert).toContainText(/already submitted|duplicate/i);
-
-    const errorColor = await errorAlert.evaluate((el) => {
-      return window.getComputedStyle(el).color || window.getComputedStyle(el).borderColor;
-    });
-    // #dc2626 in rgb is rgb(220, 38, 38)
-    expect(errorColor).toContain('220, 38, 38');
+    await page.click('button[data-rating="4"], input[value="4"], button:has-text("4")');
+    await page.click('button[type="submit"]:has-text("Submit")');
+    await expect(page.locator('text=/response has been updated successfully/i')).toBeVisible();
 
     // 8. Respondent logs out
     await page.click('button:has-text("Log out"), button:has-text("Logout"), a:has-text("Logout")');
@@ -107,12 +97,16 @@ test.describe('TEST-12 (AC-12, NFR-04, NFR-05): End-to-End User Journey', () => 
     await page.click('button[type="submit"]');
 
     // View campaign results
-    await page.click(`text=${campaignTitle}`);
-    await page.click('a:has-text("Results"), button:has-text("Results")');
+    const campaignCard = page.locator('.card').filter({ hasText: campaignTitle });
+    await campaignCard.getByRole('link', { name: 'View Responses' }).click();
+    await expect(page).toHaveURL(/\/campaigns\/[^/]+\/results$/);
 
-    // Results dashboard shows KPI summary on white card surface
-    const resultsCard = page.locator('.results-card, main > div');
+    // Verify the revised answer is persisted without creating a duplicate submission.
+    const resultsCard = page.locator('.results-card');
     await expect(resultsCard).toBeVisible();
-    await expect(page.locator('text=/Total Submissions|Responses/i')).toBeVisible();
+    await expect(
+      resultsCard.getByText('Individual Submissions (1)', { exact: true })
+    ).toBeVisible();
+    await expect(resultsCard.getByText('4', { exact: true })).toBeVisible();
   });
 });

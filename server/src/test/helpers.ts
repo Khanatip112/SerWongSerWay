@@ -2,6 +2,7 @@ import { PrismaClient, UserRole, CampaignStatus, QuestionType } from '@prisma/cl
 import request from 'supertest';
 import type { Express } from 'express';
 import bcrypt from 'bcrypt';
+import { getValidatedTestDatabaseUrl } from '../config/index.js';
 
 // Test synthetic accounts per docs/sprints/sprint-1/contracts.md
 export const SEED_ACCOUNTS = {
@@ -36,24 +37,11 @@ export const SEED_CAMPAIGN_TITLES = {
   closed: 'Archived Orientation Feedback',
 };
 
-// Determine database URL with safe fallback for test environment
-function getDatabaseUrl(): string {
-  if (process.env.TEST_DATABASE_URL) {
-    return process.env.TEST_DATABASE_URL;
-  }
-  // If explicitly specified in environment, check if port 5433 fallback is needed
-  if (process.env.DATABASE_URL && !process.env.DATABASE_URL.includes('localhost:5432') && !process.env.DATABASE_URL.includes('127.0.0.1:5432')) {
-    return process.env.DATABASE_URL;
-  }
-  // Default to mapped container on port 5433 for local testing without port collisions
-  return 'postgresql://postgres:postgres@localhost:5433/pastelpulse?schema=public';
-}
-
 let testPrismaClient: PrismaClient | null = null;
 
 export function getTestPrisma(): PrismaClient {
   if (!testPrismaClient) {
-    const url = getDatabaseUrl();
+    const url = getValidatedTestDatabaseUrl();
     testPrismaClient = new PrismaClient({
       datasources: {
         db: { url },
@@ -68,24 +56,7 @@ export function getTestPrisma(): PrismaClient {
  */
 export async function ensureDatabaseSeeded(): Promise<void> {
   const prisma = getTestPrisma();
-
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-  } catch (error) {
-    // If the primary URL failed and it was on 5432, attempt fallback to port 5433
-    if (!process.env.TEST_DATABASE_URL) {
-      testPrismaClient = new PrismaClient({
-        datasources: {
-          db: {
-            url: 'postgresql://postgres:postgres@localhost:5433/pastelpulse?schema=public',
-          },
-        },
-      });
-      await testPrismaClient.$queryRaw`SELECT 1`;
-    } else {
-      throw error;
-    }
-  }
+  await prisma.$queryRaw`SELECT 1`;
 
   const activePrisma = getTestPrisma();
   const passwordHash = await bcrypt.hash('Password123!', 10);
@@ -202,35 +173,31 @@ export async function ensureDatabaseSeeded(): Promise<void> {
 export async function cleanupTestRecords(): Promise<void> {
   const prisma = getTestPrisma();
 
-  try {
-    // 1. Delete all answers
-    await prisma.answer.deleteMany({});
+  // 1. Delete all answers
+  await prisma.answer.deleteMany({});
 
-    // 2. Delete all submissions
-    await prisma.submission.deleteMany({});
+  // 2. Delete all submissions
+  await prisma.submission.deleteMany({});
 
-    // 3. Delete non-seeded campaigns
-    const seedTitles = Object.values(SEED_CAMPAIGN_TITLES);
-    await prisma.campaign.deleteMany({
-      where: {
-        title: {
-          notIn: seedTitles,
-        },
+  // 3. Delete non-seeded campaigns
+  const seedTitles = Object.values(SEED_CAMPAIGN_TITLES);
+  await prisma.campaign.deleteMany({
+    where: {
+      title: {
+        notIn: seedTitles,
       },
-    });
+    },
+  });
 
-    // 4. Delete non-seeded users
-    const seedEmails = Object.values(SEED_ACCOUNTS).map((a) => a.email);
-    await prisma.user.deleteMany({
-      where: {
-        email: {
-          notIn: seedEmails,
-        },
+  // 4. Delete non-seeded users
+  const seedEmails = Object.values(SEED_ACCOUNTS).map((a) => a.email);
+  await prisma.user.deleteMany({
+    where: {
+      email: {
+        notIn: seedEmails,
       },
-    });
-  } catch (err) {
-    console.warn('⚠️ Warning during test cleanup:', err);
-  }
+    },
+  });
 }
 
 /**

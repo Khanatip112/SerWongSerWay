@@ -6,8 +6,10 @@
 open.** A later valid submission replaces the answer set on the existing
 submission record; it does not create another record.
 
-**Status:** Selected for the proposed engineering contract; not implemented.
-Teammate review feedback has not yet been received.
+**Status:** Teammate-approved in PR #37 and implemented in PR #38. Current
+verification results and environment limitations are recorded in
+[the regression report](./evidence/regression-report.md) and
+[the UI report](./evidence/ui-regression-report.md).
 
 ## Repository evidence and baseline
 
@@ -23,10 +25,10 @@ Teammate review feedback has not yet been received.
   documentation amendment. The application behavior is the same as in its
   parent `d6b2fbb`; intervening PR #31 changed documentation and
   `client/index.html`, not the submission implementation.
-- No application source or automated test code is changed by this Lab 7
-  contract work.
+- The original contract amendment changed documentation only; the application
+  and automated tests were implemented later in PR #38.
 
-### Verified Sprint 1 behavior
+### Sprint 1 baseline behavior (historical)
 
 Sprint 1 `FR-05`, `BR-01`, F-03, AC-08, and TEST-08 define and verify one
 submission per respondent/campaign: the first valid submission is persisted;
@@ -34,23 +36,23 @@ a second request receives `409 Conflict` (`DUPLICATE_SUBMISSION`), and the
 database still contains one submission. This was correctly implemented in the
 accepted Sprint 1 baseline, not a feature gap.
 
-The current implementation retains that behavior in
-[campaigns.ts](../../server/src/routes/campaigns.ts), with the corresponding
-unique constraint in [schema.prisma](../../server/prisma/schema.prisma) and
-integration test in
-[sprint1.test.ts](../../server/src/test/sprint1.test.ts). The respondent UI in
-[RespondPage.tsx](../../client/src/pages/RespondPage.tsx) displays the previous
-answers as read-only after submission. The current Sprint 1 API contract and
-test specification record the original result in
+Lab 7 intentionally changes the repeat-request outcome while preserving the
+one-row invariant. The current route in
+[campaigns.ts](../../server/src/routes/campaigns.ts) creates a first response
+or replaces answers on the existing submission when the campaign is open.
+The unique constraint in [schema.prisma](../../server/prisma/schema.prisma)
+continues to enforce one record per respondent and campaign. The respondent UI
+in [RespondPage.tsx](../../client/src/pages/RespondPage.tsx) pre-fills saved
+answers for an open campaign and shows them read-only after closure.
+
+The Sprint 1 API contract and test specification record the original result in
 [contracts.md](../sprints/sprint-1/contracts.md) and
 [sts-dod.md](../sprints/sprint-1/sts-dod.md).
 
 The existing [formFeatures.test.ts](../../server/src/test/formFeatures.test.ts)
 also verifies that the respondent details API returns `hasSubmitted` and
-`mySubmission` after submission. No `RespondPage` or `FormRenderer` automated
-component/E2E test file is present in the inspected repository; TEST-12 is
-specified in the STS, so the new response-revision API/DB tests are the
-immediate automated verification target.
+`mySubmission` after submission. The revision UI cases are in
+[lab7-respond-revision.spec.ts](../../e2e/lab7-respond-revision.spec.ts).
 
 ## Candidate comparison
 
@@ -62,10 +64,11 @@ immediate automated verification target.
 
 ### Recommendation and reason
 
-Select Candidate A. It makes the smallest meaningful change to the already
-implemented Sprint 1 submission rule: the unique one-row invariant stays, while
-the second-valid-request outcome changes. It avoids new version-history or
-revision-limit state and has direct automated verification points.
+Candidate A was selected and implemented. It makes the smallest meaningful
+change to the already implemented Sprint 1 submission rule: the unique one-row
+invariant stays, while the second-valid-request outcome changes. It avoids new
+version-history or revision-limit state and has direct automated verification
+points.
 
 The proposed product rationale is to let a respondent correct an accidental
 answer while the campaign still accepts responses, without increasing the
@@ -93,5 +96,9 @@ document path.
 ## Review status
 
 A second-member checklist is prepared in
-[impact-analysis.md](./impact-analysis.md). No reviewer feedback or approval
-has been received or recorded yet. No instructor/TA approval gate is added.
+[impact-analysis.md](./impact-analysis.md). PR #37 was approved by
+`Khanatip112` (GitHub ID `121042521`) on head commit
+`bbf59890b5e6fcd85b062453f9dae4ae505a6ad2`; the reviewed diff includes this
+maintenance change and engineering contract. The review said, “Everything look
+goog JK u can merge.” There were no inline review threads. No instructor/TA
+approval gate is added.
