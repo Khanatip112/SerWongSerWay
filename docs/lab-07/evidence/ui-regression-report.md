@@ -3,9 +3,10 @@
 ## Execution
 
 - **Date:** 2026-11-28
-- **Command:** `.\node_modules\.bin\playwright.cmd test --grep TEST-UI`
+- **Focused command:** `.\node_modules\.bin\playwright.cmd test --grep TEST-UI`
+- **Full-suite command:** `npm run test:e2e -- --reporter=list`
 - **Browser:** Chromium
-- **Result:** 4 passed
+- **Result:** 4 focused UI tests passed; all 6 tests passed in the full-suite rerun
 - **Test file:** `e2e/lab7-respond-revision.spec.ts`
 - **Setup:** Vite dev server served the client on `127.0.0.1:5173`. API
   responses were mocked to keep the browser tests deterministic and isolated.
@@ -31,6 +32,7 @@ TEST-UI-04: a respondent without a prior response can submit a new response — 
   new answers and sees the original submission-success state.
 
 These are UI-level tests with mocked API responses. They do not prove
-database persistence. Backend TEST-13/TEST-14 provide that API/DB assertion,
-but their current rerun could not reach PostgreSQL at `localhost:5433`; see
-the [regression report](./regression-report.md).
+database persistence. Backend TEST-13/TEST-14 passed against PostgreSQL in the
+current run. The full-stack journey also used the live API/database and
+verified the revised answer and single-submission count in the results page;
+see the [regression report](./regression-report.md).

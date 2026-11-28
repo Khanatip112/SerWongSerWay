@@ -48,11 +48,13 @@ test.describe('TEST-12 (AC-12, NFR-04, NFR-05): End-to-End User Journey', () => 
     const campaignTitle = `E2E Review Survey ${Date.now()}`;
     await page.fill('input[name="title"]', campaignTitle);
     await page.fill('textarea[name="description"]', 'E2E automated survey description');
-    
-    // Add question
-    if (await page.locator('button:has-text("Add Question")').isVisible()) {
-      await page.click('button:has-text("Add Question")');
-    }
+    const closingDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const localClosingDateTime = new Date(
+      closingDate.getTime() - closingDate.getTimezoneOffset() * 60 * 1000
+    )
+      .toISOString()
+      .slice(0, 16);
+    await page.fill('input[name="closesAt"]', localClosingDateTime);
     await page.fill('input[name="questions[0].prompt"], input[placeholder*="prompt" i]', 'Overall rating');
     await page.click('button[type="submit"]:has-text("Publish"), button[type="submit"]:has-text("Create")');
 
@@ -95,12 +97,16 @@ test.describe('TEST-12 (AC-12, NFR-04, NFR-05): End-to-End User Journey', () => 
     await page.click('button[type="submit"]');
 
     // View campaign results
-    await page.click(`text=${campaignTitle}`);
-    await page.click('a:has-text("Results"), button:has-text("Results")');
+    const campaignCard = page.locator('.card').filter({ hasText: campaignTitle });
+    await campaignCard.getByRole('link', { name: 'View Responses' }).click();
+    await expect(page).toHaveURL(/\/campaigns\/[^/]+\/results$/);
 
-    // Results dashboard shows KPI summary on white card surface
-    const resultsCard = page.locator('.results-card, main > div');
+    // Verify the revised answer is persisted without creating a duplicate submission.
+    const resultsCard = page.locator('.results-card');
     await expect(resultsCard).toBeVisible();
-    await expect(page.locator('text=/Total Submissions|Responses/i')).toBeVisible();
+    await expect(
+      resultsCard.getByText('Individual Submissions (1)', { exact: true })
+    ).toBeVisible();
+    await expect(resultsCard.getByText('4', { exact: true })).toBeVisible();
   });
 });
