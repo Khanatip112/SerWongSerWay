@@ -7,6 +7,7 @@ import { config } from './config/index.js';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
 import campaignsRouter from './routes/campaigns.js';
+import submissionsRouter from './routes/submissions.js';
 
 // Production: /app/client/dist
 // Local development: <repo>/client/dist
@@ -29,6 +30,7 @@ export function createApp(): Express {
   app.use('/api', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/campaigns', campaignsRouter);
+  app.use('/api/submissions', submissionsRouter);
 
   // 404 handler for unmatched API routes
   app.use('/api/*', (_req, res) => {

@@ -534,9 +534,20 @@ router.get('/:id', requireAuth, async (req: Request, res: Response): Promise<voi
       }
     }
 
+    const sanitizedCampaign =
+      user.role === UserRole.RESPONDENT && campaign.creator
+        ? {
+            ...campaign,
+            creator: {
+              id: campaign.creator.id,
+              fullName: campaign.creator.fullName,
+            },
+          }
+        : campaign;
+
     res.status(200).json({
       data: {
-        ...campaign,
+        ...sanitizedCampaign,
         hasSubmitted,
         mySubmission,
       },
@@ -572,7 +583,12 @@ router.put(
     try {
       const existing = await prisma.campaign.findUnique({
         where: { id },
-        include: { sections: true, questions: true, contentBlocks: true },
+        include: {
+          sections: true,
+          questions: true,
+          contentBlocks: true,
+          _count: { select: { submissions: true } },
+        },
       });
 
       if (!existing) {
@@ -589,11 +605,11 @@ router.put(
         return;
       }
 
-      if (existing.status !== CampaignStatus.DRAFT) {
+      if (existing.status !== CampaignStatus.DRAFT || existing._count.submissions > 0) {
         res.status(409).json({
           error: {
             code: 'CAMPAIGN_NOT_EDITABLE',
-            message: 'Only draft surveys can be edited.',
+            message: 'Only draft surveys with zero submissions can be edited.',
           },
         });
         return;
@@ -888,15 +904,193 @@ router.post(
 );
 
 // ============================================================================
-// GET /api/campaigns/:id/results (CREATOR owner only)
+// PATCH /api/campaigns/:id/publish (CREATOR owner only: DRAFT -> PUBLISHED)
+// ============================================================================
+router.patch(
+  '/:id/publish',
+  requireAuth,
+  async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params;
+    const user = req.user!;
+
+    if (user.role !== UserRole.CREATOR) {
+      res.status(403).json({
+        error: {
+          code: 'FORBIDDEN_OWNER_ACCESS',
+          message: 'Only the campaign owner can publish this campaign.',
+        },
+      });
+      return;
+    }
+
+    try {
+      const campaign = await prisma.campaign.findUnique({
+        where: { id },
+        include: { _count: { select: { questions: true } } },
+      });
+
+      if (!campaign) {
+        res.status(404).json({
+          error: { code: 'NOT_FOUND', message: 'Campaign not found.' },
+        });
+        return;
+      }
+
+      if (campaign.creatorId !== user.id) {
+        res.status(403).json({
+          error: {
+            code: 'FORBIDDEN_OWNER_ACCESS',
+            message: 'Only the campaign owner can publish this campaign.',
+          },
+        });
+        return;
+      }
+
+      if (campaign.status !== CampaignStatus.DRAFT) {
+        res.status(409).json({
+          error: {
+            code: 'INVALID_STATUS_TRANSITION',
+            message: 'Only DRAFT campaigns can be published.',
+          },
+        });
+        return;
+      }
+
+      if (campaign._count.questions < 1) {
+        res.status(400).json({
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Campaign must have at least one question before publishing.',
+          },
+        });
+        return;
+      }
+
+      const updated = await prisma.campaign.update({
+        where: { id },
+        data: { status: CampaignStatus.PUBLISHED },
+        include: campaignDetailInclude,
+      });
+
+      res.status(200).json({ data: updated });
+    } catch (error) {
+      console.error('Error publishing campaign:', error);
+      res.status(500).json({
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: 'Failed to publish campaign.',
+        },
+      });
+    }
+  }
+);
+
+// ============================================================================
+// PATCH /api/campaigns/:id/close (CREATOR owner only: PUBLISHED -> CLOSED)
+// ============================================================================
+router.patch(
+  '/:id/close',
+  requireAuth,
+  async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params;
+    const user = req.user!;
+
+    if (user.role !== UserRole.CREATOR) {
+      res.status(403).json({
+        error: {
+          code: 'FORBIDDEN_OWNER_ACCESS',
+          message: 'Only the campaign owner can close this campaign.',
+        },
+      });
+      return;
+    }
+
+    try {
+      const campaign = await prisma.campaign.findUnique({ where: { id } });
+
+      if (!campaign) {
+        res.status(404).json({
+          error: { code: 'NOT_FOUND', message: 'Campaign not found.' },
+        });
+        return;
+      }
+
+      if (campaign.creatorId !== user.id) {
+        res.status(403).json({
+          error: {
+            code: 'FORBIDDEN_OWNER_ACCESS',
+            message: 'Only the campaign owner can close this campaign.',
+          },
+        });
+        return;
+      }
+
+      if (campaign.status !== CampaignStatus.PUBLISHED) {
+        res.status(409).json({
+          error: {
+            code: 'INVALID_STATUS_TRANSITION',
+            message: 'Only PUBLISHED campaigns can be closed.',
+          },
+        });
+        return;
+      }
+
+      const updated = await prisma.campaign.update({
+        where: { id },
+        data: { status: CampaignStatus.CLOSED },
+        include: campaignDetailInclude,
+      });
+
+      res.status(200).json({ data: updated });
+    } catch (error) {
+      console.error('Error closing campaign:', error);
+      res.status(500).json({
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: 'Failed to close campaign.',
+        },
+      });
+    }
+  }
+);
+
+// ============================================================================
+// GET /api/campaigns/:id/results (CREATOR owner only, supports ?rating=&q=)
 // ============================================================================
 router.get(
   '/:id/results',
   requireAuth,
-  requireRole([UserRole.CREATOR]),
   async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params;
     const user = req.user!;
+
+    if (user.role !== UserRole.CREATOR) {
+      res.status(403).json({
+        error: {
+          code: 'FORBIDDEN_OWNER_ACCESS',
+          message: 'Only the campaign owner can access detailed results.',
+        },
+      });
+      return;
+    }
+
+    const rawRating = req.query.rating;
+    let parsedRating: number | null = null;
+    if (rawRating !== undefined && rawRating !== '') {
+      const ratingStr = String(rawRating);
+      if (!/^[1-5]$/.test(ratingStr)) {
+        res.status(400).json({
+          error: {
+            code: 'INVALID_FILTER_PARAMS',
+            message: 'Rating filter must be an integer between 1 and 5.',
+          },
+        });
+        return;
+      }
+      parsedRating = Number(ratingStr);
+    }
+
+    const keyword = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
 
     try {
       await closeExpiredCampaigns();
@@ -1005,6 +1199,23 @@ router.get(
       const averageRating =
         ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : 0;
 
+      const filteredSubmissions = formattedSubmissions.filter((sub) => {
+        if (parsedRating !== null) {
+          const matchesRating = sub.answers.some((ans) => ans.ratingValue === parsedRating);
+          if (!matchesRating) return false;
+        }
+        if (keyword !== '') {
+          const matchesName = sub.respondentName.toLowerCase().includes(keyword);
+          const matchesAnswer = sub.answers.some(
+            (ans) =>
+              (ans.textValue ?? '').toLowerCase().includes(keyword) ||
+              (ans.formattedAnswer ?? '').toLowerCase().includes(keyword)
+          );
+          if (!matchesName && !matchesAnswer) return false;
+        }
+        return true;
+      });
+
       res.status(200).json({
         data: {
           campaign: {
@@ -1014,9 +1225,10 @@ router.get(
           },
           summary: {
             totalSubmissions: submissions.length,
+            filteredCount: filteredSubmissions.length,
             averageRating,
           },
-          submissions: formattedSubmissions,
+          submissions: filteredSubmissions,
         },
       });
     } catch (error) {
