@@ -6,8 +6,8 @@
 open.** A later valid submission replaces the answer set on the existing
 submission record; it does not create another record.
 
-**Status:** Selected for the proposed engineering contract; not implemented.
-Teammate review feedback has not yet been received.
+**Status:** Approved in PR #52 and implemented on `feature/lab7-tdd`.
+Execution evidence is recorded under [evidence/](./evidence/).
 
 ## Repository evidence and baseline
 
@@ -24,8 +24,9 @@ Teammate review feedback has not yet been received.
   This identifies the code state before the maintenance proposal, not the
   current checkout's `HEAD`. PR #31 changed documentation and
   `client/index.html`; it did not change the duplicate-submission behavior.
-- No application source or automated test code is changed by this Lab 7
-  contract work.
+- No application source or automated test code was changed as part of the
+  Issue #1 contract-authoring work. Issue #2 implementation and test changes
+  are documented separately below and in the evidence reports.
 
 ### Verified Sprint 1 behavior
 
@@ -35,25 +36,31 @@ a second request receives `409 Conflict` (`DUPLICATE_SUBMISSION`), and the
 database still contains one submission. This was correctly implemented in the
 accepted Sprint 1 baseline, not a feature gap.
 
-The current implementation retains that behavior in
-[campaigns.ts](../../server/src/routes/campaigns.ts), with the corresponding
-unique constraint in [schema.prisma](../../server/prisma/schema.prisma) and
-integration test in
-[sprint1.test.ts](../../server/src/test/sprint1.test.ts). The respondent UI in
-[RespondPage.tsx](../../client/src/pages/RespondPage.tsx) displays the previous
-answers as read-only after submission. The current Sprint 1 API contract and
-test specification record the original result in
+The current implementation preserves the one-row invariant using the unique
+constraint in [schema.prisma](../../server/prisma/schema.prisma), while valid
+open-campaign repeats now update the existing row and return `200`. The
+original `409` behavior remains the historical Sprint 1 baseline. API
+integration coverage is in
+[sprint1.test.ts](../../server/src/test/sprint1.test.ts) and
+[submissionRevision.test.ts](../../server/src/test/submissionRevision.test.ts).
+For open campaigns, [RespondPage.tsx](../../client/src/pages/RespondPage.tsx)
+loads prior answers into the editable form; when a campaign is no longer open,
+the UI shows a restriction and keeps saved answers read-only. The Sprint 1 API
+contract and test specification record the original result in
 [contracts.md](../sprints/sprint-1/contracts.md) and
 [sts-dod.md](../sprints/sprint-1/sts-dod.md).
 
 The existing [formFeatures.test.ts](../../server/src/test/formFeatures.test.ts)
 also verifies that the respondent details API returns `hasSubmitted` and
-`mySubmission` after submission. The existing Sprint 1 E2E in
-[sprint1.spec.ts](../../e2e/sprint1.spec.ts) covers first submission and the
-duplicate-rejection/read-only behavior, but not revision. There is no
-dedicated response-revision UI test in this checkout. Proposed TEST-13/TEST-14
-cover API/database behavior; TEST-15 specifies the UI revision journey. None
-of these Lab 7 tests is claimed as implemented or executed here.
+`mySubmission` after submission. The Sprint 1 E2E in [sprint1.spec.ts](../../e2e/sprint1.spec.ts) covers the
+first submission and current repeat-submission revision flow. The dedicated
+[TEST-15 Playwright test](../../e2e/lab7-response-revision.spec.ts) verifies
+answer hydration, successful revision feedback, and persisted answers.
+[TEST-13/TEST-14](../../server/src/test/submissionRevision.test.ts) verify API
+status codes, ownership, validation, transaction persistence, and unchanged
+data after rejected revisions. Executed results are recorded in
+[green-test.md](./evidence/green-test.md) and
+[regression-report.md](./evidence/regression-report.md).
 
 ## Candidate comparison
 
@@ -70,10 +77,10 @@ implemented Sprint 1 submission rule: the unique one-row invariant stays, while
 the second-valid-request outcome changes. It avoids new version-history or
 revision-limit state and has direct automated verification points.
 
-The proposed product rationale is to let a respondent correct an accidental
+The requirement rationale is to let a respondent correct an accidental
 answer while the campaign still accepts responses, without increasing the
-campaign's submission count. This is the rationale for the proposal, not a
-claim of recorded stakeholder feedback.
+campaign's submission count. This is the documented rationale, not a claim
+of separately recorded stakeholder feedback.
 
 ## Contract change
 
@@ -83,10 +90,14 @@ amendment retains one persisted row and changes the duplicate-rejection
 outcome.
 
 The full interface, boundaries, invalid cases, authorization, Given/When/Then
-criteria, and planned tests are in
+criteria, and test specifications are in
 [engineering-contract.md](./engineering-contract.md). The component-by-
 component impact and traceability matrix are in
 [impact-analysis.md](./impact-analysis.md).
+
+Implementation, test execution, and known limitations are recorded in the
+[GREEN evidence](./evidence/green-test.md) and
+[regression report](./evidence/regression-report.md).
 
 The repository contains a feature inventory (`docs/features.md`) and a
 system-level SDS (`docs/system-sds.md`), but no separate feature-level SDS
@@ -95,6 +106,6 @@ document path.
 
 ## Review status
 
-A second-member checklist is prepared in
-[impact-analysis.md](./impact-analysis.md). No reviewer feedback or approval
-has been received or recorded yet. No instructor/TA approval gate is added.
+A second-member checklist is in [impact-analysis.md](./impact-analysis.md).
+The approved review is recorded on PR #52; no instructor/TA approval gate is
+added.

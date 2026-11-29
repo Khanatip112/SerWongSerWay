@@ -1,7 +1,6 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: pastelpulse-db
     restart: unless-stopped
     networks:
       - pastelpulse
@@ -10,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-pastelpulse}
     ports:
-      - "5434:5432"
+      - "${POSTGRES_PORT:-5436}:5432"
     volumes:
       - pastelpulse_data:/var/lib/postgresql/data
     healthcheck:
@@ -23,7 +22,6 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
-    container_name: pastelpulse-migrate
     restart: "no"
     networks:
       - pastelpulse
@@ -44,7 +42,6 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
-    container_name: pastelpulse-server
     restart: unless-stopped
     networks:
       - pastelpulse
@@ -57,7 +54,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       TZ: Asia/Bangkok
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-pastelpulse}?schema=public
       SESSION_SECRET: ${SESSION_SECRET}
     ports:
       - "3000:3000"
@@ -68,7 +65,6 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_URL: ""
-    container_name: pastelpulse-client
     restart: unless-stopped
     networks:
       - pastelpulse
@@ -79,8 +75,6 @@ services:
 
 volumes:
   pastelpulse_data:
-    name: pastelpulse_data
 
 networks:
   pastelpulse:
-    name: pastelpulse
