@@ -199,6 +199,26 @@ export interface SubmissionItem {
   answers: AnswerItem[];
 }
 
+export interface SubmissionHistoryAnswer {
+  questionId: string;
+  questionPrompt: string;
+  questionType: QuestionType;
+  ratingValue: number | null;
+  textValue: string | null;
+  jsonValue?: unknown;
+  formattedAnswer?: string;
+}
+
+export interface SubmissionHistoryItem {
+  submissionId: string;
+  campaignId: string;
+  campaignTitle: string;
+  campaignDescription?: string;
+  campaignStatus: CampaignStatus;
+  submittedAt: string;
+  answers: SubmissionHistoryAnswer[];
+}
+
 export interface CampaignResults {
   campaign: {
     id: string;
@@ -207,6 +227,7 @@ export interface CampaignResults {
   };
   summary: {
     totalSubmissions: number;
+    filteredCount?: number;
     averageRating: number;
   };
   submissions: SubmissionItem[];

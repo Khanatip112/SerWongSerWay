@@ -147,21 +147,18 @@
 
 ## 5. Independent UAT Execution & Sign-Off Record / แบบบันทึกผลการทดสอบจากทีม UAT
 
-| Case ID | Tester Name & Date/Time | Actual Result & Evidence ID / ผลลัพธ์จริงที่พบ | Status | 
-| ----- | ----- | ----- | ----- | 
-| **UAT-01** |  |  | `PASS / FAIL` | 
-| **UAT-02** |  |  | `PASS / FAIL` | 
-| **UAT-03** |  |  | `PASS / FAIL` | 
-| **UAT-04** |  |  | `PASS / FAIL` | 
+> **Note:** The independent UAT team (`Yaowachatteamchon`) executed an expanded Sprint 1 test suite covering `AC-01` to `AC-12` and exploratory cases `EX-02` to `EX-09` (mapped to `UAT-01`–`UAT-04` below). Full step-by-step execution logs, defect report (`UAT-SWSW-01`), and Part D retest records are documented in `uat-report-serwongserway.md` and `uat-report-serwongserway-2.pdf`.
 
-* **Final Sprint 1 Acceptance Decision (by Independent UAT Team):**
+| Case ID | Tester Name & Date/Time | Actual Result & Evidence ID / ผลลัพธ์จริงที่พบ | Status |
+| :--- | :--- | :--- | :--- |
+| **UAT-01** | Yaowachatteamchon (`2026-11-26 22:39–23:04 ICT`) | Normal journey (`B-CAM-04`, `B-SUB-07`, `B-SUB-07b`, `B-RES-10`) passed: created survey, submitted ratings `5` & `4`, verified total `2` and average `4.5`. Evidence: `evidence/EV04.png`, `EV13.png`–`EV17.png`. | `PASS` |
+| **UAT-02** | Yaowachatteamchon (`2026-11-26 22:39–22:46 ICT`) | Validation & boundaries (`B-CAM-05a/b/c`, `EX-02`, `EX-03`, `EX-04a`, `B-SUB-03`) passed: invalid titles, empty questions, past deadlines, closed surveys, and invalid ratings refused. Evidence: `evidence/EV05.png`, `EV11.png`, `EV14.png`. | `PASS` |
+| **UAT-03** | Yaowachatteamchon (`2026-11-26 22:41–22:46 ICT`) | Role & ownership isolation (`B-OWN-11a/b`, `B-CAM-05d`, `EX-08`) passed: cross-owner and respondent access blocked with `403` and alert banners. Evidence: `evidence/EV06.png`–`EV10.png`, `EV12.png`, `EV14.png`. | `PASS` |
+| **UAT-04** | Yaowachatteamchon (`2026-11-26 22:46` & Retest `2026-11-28 14:31 ICT`) | Submission persistence (`B-SUB-07`, `EX-09`) passed. Exploratory `EX-06` initially failed (`UAT-SWSW-01`, Major: editing published survey deleted answers) on `752a76a`; fixed in `fbbcd07` (PR `#40`, merged `9c7b9eb`) and verified `PASS` on retest (`409 CAMPAIGN_NOT_EDITABLE`). Evidence: `evidence/EV17.png`–`EV22.png`, `D-EV01.png`–`D-EV06.png`. | `PASS` (after retest) |
 
-  * `[ ] Accepted`
-
-  * `[ ] Accepted with documented minor limitations`
-
-  * `[ ] Not Accepted`
-
-* **Tested Release / Revision:** `___________________________`
-
-* **UAT Team Sign-off & Date:** `___________________________`
+- **Final Sprint 1 Acceptance Decision (by Independent UAT Team):**
+  - `[ ] Accepted`
+  - `[x] Accepted with documented minor limitations` (`O-2` and `O-3` triaged and deferred to Sprint 2)
+  - `[ ] Not Accepted`
+- **Tested Release / Revision:** `main @ 9c7b9eb` / Cloud Run revision `serwongserway-00012-x7s` (Initial test on `main @ 752a76a`)
+- **UAT Team Sign-off & Date:** `Thanwarat Chanthana (67070501025) & Aphisamai Kulpaibutr (67070501077) — 2026-11-28`
