@@ -6,13 +6,16 @@
 - **Original implementation commit:** `13b5a852bcb3ae20fbef249e03c0de295db72dd8` (TDD Implementation & Regression Testing, `2026-11-29T04:15:01+07:00`)
 - **CLOSED campaign authorization fix:** `bf53c2043a3a6d7a46d9f970722b035b8ac645e1`
 - **Previous evidence update:** `dbe82f850b8b4c1551887a4f0b1413fb8c6945a0`
+- **Updated E2E & evidence commit:** `697dd5ba0edce6e1783192c822412d9aed1f44ba`
+- **Final application/test commit:** `f0c6043d5e26e9ed4b4ab5f55de80284c0f1d8f4` (Docker database config & E2E credentials fix)
 - **Branch:** `feature/lab7-tdd`
 - **Database:** isolated local PostgreSQL test database `pastelpulse_test` on
   `127.0.0.1:5435`.
 - **Skipped tests:** 0.
 - **Verification rerun timestamps (`+07:00`):**
-  - Full server regression suite (`npm run test --workspace=server` on `bf53c2043a3a6d7a46d9f970722b035b8ac645e1`): `2026-11-29T15:07:48+07:00` to `2026-11-29T15:08:05+07:00` (6 files, 69 passed, 0 failed, 0 skipped).
-  - Lab 7 Playwright E2E (`npx playwright test e2e/lab7-closed-campaign.spec.ts e2e/lab7-response-revision.spec.ts --project=chromium` on `dbe82f850b8b4c1551887a4f0b1413fb8c6945a0` + updated E2E): `2026-11-29T15:25:41+07:00` to `2026-11-29T15:25:57+07:00` (2 passed, 0 failed, 0 skipped).
+  - Full server regression suite (`npm run test --workspace=server` on `bf53c2043a3a6d7a46d9f970722b035b8ac645e1`): `2026-11-29 15:07:48 +07:00` to `2026-11-29 15:08:05 +07:00` (6 files, 69 passed, 0 failed, 0 skipped).
+  - Lab 7 Playwright E2E (`npx playwright test e2e/lab7-closed-campaign.spec.ts e2e/lab7-response-revision.spec.ts --project=chromium` on `697dd5ba0edce6e1783192c822412d9aed1f44ba`): `2026-11-29 15:25:41 +07:00` to `2026-11-29 15:25:57 +07:00` (2 passed, 0 failed, 0 skipped).
+  - Final CLOSED campaign E2E (`npx playwright test e2e/lab7-closed-campaign.spec.ts` with `.env` loaded on `f0c6043d5e26e9ed4b4ab5f55de80284c0f1d8f4`): `2026-11-29 16:33:41 +07:00` to `2026-11-29 16:33:51 +07:00` (1 passed, 0 failed, 0 skipped).
 
 The same API and Playwright test cases recorded in
 [red-test.md](./red-test.md) were run after implementation. No API assertions

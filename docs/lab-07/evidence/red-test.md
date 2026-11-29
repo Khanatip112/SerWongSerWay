@@ -3,10 +3,10 @@
 ## Test context
 
 - **Pre-change commit:** `86ec923b07fdc8266682a9f34cf7a7cfece750c6`
-- **Subsequent implementation commit:** `13b5a852bcb3ae20fbef249e03c0de295db72dd8` (committed at `2026-11-29T04:15:01+07:00`)
+- **Subsequent implementation commit:** `13b5a852bcb3ae20fbef249e03c0de295db72dd8` (committed at `2026-11-29 04:15:01 +07:00`)
 - **Branch:** `feature/lab7-tdd`
 - **Application implementation:** unchanged during these runs (run on `86ec923b07fdc8266682a9f34cf7a7cfece750c6` prior to `13b5a852bcb3ae20fbef249e03c0de295db72dd8`).
-- **Execution window (`+07:00`):** Historical pre-change RED runs completed on `86ec923b07fdc8266682a9f34cf7a7cfece750c6` prior to `2026-11-29T04:15:01+07:00` (commit `13b5a852bcb3ae20fbef249e03c0de295db72dd8`).
+- **Execution window (`+07:00`):** Exact start/end timestamps in `YYYY-MM-DD HH:MM:SS +07:00` for the historical pre-change RED runs on `86ec923b07fdc8266682a9f34cf7a7cfece750c6` could not be recovered from local logs; they completed prior to `2026-11-29 04:15:01 +07:00` (commit `13b5a852bcb3ae20fbef249e03c0de295db72dd8`).
 - **Database:** isolated local PostgreSQL test database `pastelpulse_test` on
   `127.0.0.1:5435`; no development, recovered, or production database was used.
 - **Tests:** TEST-13 and TEST-14 API/PostgreSQL integration tests; TEST-15
