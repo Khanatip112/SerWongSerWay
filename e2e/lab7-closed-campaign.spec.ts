@@ -14,7 +14,10 @@ test.describe('TEST-16 (AC-16): CLOSED campaign read-only submission view', () =
   }) => {
     const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173';
     const creatorApi = await playwright.request.newContext({ baseURL });
-    const respondent = { email: 'respondent1@example.com', password: 'Password123!' };
+    const respondent = {
+      email: 'amelia.cla@gmail.com',
+      password: process.env.RESPONDENT1_PASSWORD || 'Password123!',
+    };
     const submittedAnswer = `Closed read-only answer ${Date.now()}`;
 
     try {
@@ -27,7 +30,10 @@ test.describe('TEST-16 (AC-16): CLOSED campaign read-only submission view', () =
 
       // 2. Creator logs in and creates a PUBLISHED campaign that closes in 5 seconds.
       const creatorLogin = await creatorApi.post('/api/auth/login', {
-        data: { email: 'creator1@example.com', password: 'Password123!' },
+        data: {
+          email: 'james.and@gmail.com',
+          password: process.env.CREATOR1_PASSWORD || 'Password123!',
+        },
       });
       expect(creatorLogin.status()).toBe(200);
 
