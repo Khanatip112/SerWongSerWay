@@ -101,10 +101,11 @@ the PR review is the source record.
 - [x] Confirm TEST-13/TEST-14 verify API and persisted state, and TEST-15
       verifies answer hydration, revision submission, and success feedback.
 - [x] Identify any additional race, privacy, or regression risk.
-- [ ] Record reviewer name, date, and actual comments below; do not mark
+- [x] Record reviewer name, date, and actual comments below; do not mark
       approved without the reviewer's explicit decision.
 
 ### Actual review feedback
 
-The PR #52 review was approved. No additional reviewer comments are transcribed
-here; do not infer feedback beyond the recorded approval.
+- **Reviewer:** `@Khanatip112`
+- **PR:** #52 (merged at `86ec923b07fdc8266682a9f34cf7a7cfece750c6`)
+- **Approval status:** Approved in PR #52. (GitHub API `/pulls/52/reviews` lists `user: "Khanatip112"` with `submitted_at: null`; no additional inline reviewer comments are present.)

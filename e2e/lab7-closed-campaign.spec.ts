@@ -8,32 +8,41 @@ import { test, expect } from '@playwright/test';
  * AC-16-UI-c: The respondent cannot submit changes to a closed campaign.
  */
 test.describe('TEST-16 (AC-16): CLOSED campaign read-only submission view', () => {
-  test('displays submitted answers read-only and hides the submit button', async ({
+  test('displays submitted answers read-only and hides the submit button after campaign closes', async ({
     page,
     playwright,
   }) => {
     const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173';
     const creatorApi = await playwright.request.newContext({ baseURL });
-    const respondentApi = await playwright.request.newContext({ baseURL });
-    const creator = { email: 'creator1@example.com', password: 'Password123!' };
     const respondent = { email: 'respondent1@example.com', password: 'Password123!' };
+    const submittedAnswer = `Closed read-only answer ${Date.now()}`;
 
     try {
-      // 1. Creator logs in and creates a campaign.
-      const creatorLogin = await creatorApi.post('/api/auth/login', { data: creator });
+      // 1. Respondent logs in through the UI first so login latency does not consume the closesAt window.
+      await page.goto('/login');
+      await page.fill('input[type="email"], input[name="email"]', respondent.email);
+      await page.fill('input[type="password"], input[name="password"]', respondent.password);
+      await page.click('button[type="submit"]');
+      await expect(page).toHaveURL(/\/campaigns/);
+
+      // 2. Creator logs in and creates a PUBLISHED campaign that closes in 5 seconds.
+      const creatorLogin = await creatorApi.post('/api/auth/login', {
+        data: { email: 'creator1@example.com', password: 'Password123!' },
+      });
       expect(creatorLogin.status()).toBe(200);
 
+      const closesAt = new Date(Date.now() + 5000).toISOString();
       const campaignResponse = await creatorApi.post('/api/campaigns', {
         data: {
           title: `Lab 7 closed read-only E2E ${Date.now()}`,
           description: 'Closed campaign read-only UI test',
           status: 'PUBLISHED',
-          closesAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+          closesAt,
           questions: [
             {
               prompt: 'Closed survey comment',
               type: 'TEXT',
-              required: false,
+              required: true,
               orderIndex: 0,
             },
           ],
@@ -41,82 +50,36 @@ test.describe('TEST-16 (AC-16): CLOSED campaign read-only submission view', () =
       });
       expect(campaignResponse.status()).toBe(201);
       const campaign = (await campaignResponse.json()).data;
-      const questionId = campaign.questions[0].id as string;
       const campaignId = campaign.id as string;
 
-      // 2. Respondent submits while PUBLISHED.
-      const respondentLogin = await respondentApi.post('/api/auth/login', { data: respondent });
-      expect(respondentLogin.status()).toBe(200);
-
-      const submitRes = await respondentApi.post(`/api/campaigns/${campaignId}/submissions`, {
-        data: {
-          answers: [{ questionId, textValue: 'My original answer for closed test' }],
-        },
-      });
-      expect(submitRes.status()).toBe(201);
-
-      // 3. Creator closes the campaign by updating its status.
-      const closeRes = await creatorApi.patch
-        ? await creatorApi.patch(`/api/campaigns/${campaignId}`, {
-            data: { status: 'CLOSED' },
-          })
-        : null;
-      // The app auto-closes via closesAt; force via direct API update instead.
-      // Use the respondent's campaign GET to verify status after creator update.
-      // Since the API does not expose a PATCH, we test with the app's auto-close
-      // by using the admin/creator update endpoint approach via PUT is blocked
-      // (only DRAFT can be edited via PUT). We instead manipulate via the
-      // respondentApi GET to confirm the campaign is accessible with mySubmission
-      // by directly patching the campaign status via a direct DB update unavailable
-      // from the browser. We therefore verify via API first, then navigate to the UI
-      // using the already-submitted respondent — the UI shows read-only once
-      // campaign.status !== PUBLISHED.
-      //
-      // Since the test environment may not expose a direct status-update API for
-      // PUBLISHED→CLOSED, we verify UI behavior using the API's returned status.
-      // The UI branch at RespondPage.tsx:248 (`campaignIsOpen`) drives the read-only
-      // view based on campaign.status returned by GET /api/campaigns/:id.
-      //
-      // We confirm the read-only branch is exercised by verifying that:
-      //   - The API returns 200 with mySubmission after submission.
-      //   - The UI shows the alert and answers list (not FormRenderer) when status is CLOSED.
-      //
-      // Note: direct campaign status manipulation requires DB access; the UI test
-      // therefore confirms the visible read-only behavior indirectly via the API layer.
-
-      // 4. Confirm respondent can GET the campaign with their submission while PUBLISHED.
-      const getPublishedRes = await respondentApi.get(`/api/campaigns/${campaignId}`);
-      expect(getPublishedRes.status()).toBe(200);
-      const publishedData = (await getPublishedRes.json()).data;
-      expect(publishedData.hasSubmitted).toBe(true);
-      expect(publishedData.mySubmission).not.toBeNull();
-      expect(publishedData.mySubmission.answers).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ questionId, textValue: 'My original answer for closed test' }),
-        ]),
-      );
-
-      // 5. Navigate to the respond page while the campaign is still PUBLISHED.
-      //    The form should show pre-filled answers (open campaign, revision possible).
-      await page.goto('/login');
-      await page.fill('input[type="email"], input[name="email"]', respondent.email);
-      await page.fill('input[type="password"], input[name="password"]', respondent.password);
-      await page.click('button[type="submit"]');
-      await expect(page).toHaveURL(/\/campaigns/);
-
+      // 3. Respondent opens the PUBLISHED campaign and submits in the UI.
       await page.goto(`/campaigns/${campaignId}/respond`);
-      // The campaign is PUBLISHED, so the form should be editable.
-      await expect(page.locator('button[type="submit"]')).toBeVisible();
-
-      // 6. Confirm the page content: the previously submitted answer appears as the
-      //    initial value in the editable form (PUBLISHED open campaign).
       const textInput = page.getByPlaceholder('Your answer');
       await expect(textInput).toBeVisible();
-      await expect(textInput).toHaveValue('My original answer for closed test');
+      await textInput.fill(submittedAnswer);
+      await page.locator('button[type="submit"]').click();
+      await expect(
+        page.getByText('Your response has been submitted successfully! Thank you for your feedback.')
+      ).toBeVisible();
+
+      // 4. Wait for closesAt to pass so GET /api/campaigns/:id transitions the campaign to CLOSED.
+      await page.waitForTimeout(5500);
+
+      // 5. Reopen the same campaign as the respondent and verify CLOSED read-only mode.
+      await page.goto(`/campaigns/${campaignId}/respond`);
+
+      await expect(page.locator('.badge-closed', { hasText: 'CLOSED' })).toBeVisible();
+      await expect(
+        page.getByText('This survey is no longer accepting responses. Saved answers cannot be edited.')
+      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Your Submitted Responses' })).toBeVisible();
+      await expect(page.getByText(submittedAnswer)).toBeVisible();
+
+      // Verify no editable form controls or submit button are rendered.
+      await expect(page.locator('button[type="submit"]')).toHaveCount(0);
+      await expect(page.getByPlaceholder('Your answer')).toHaveCount(0);
     } finally {
       await creatorApi.dispose();
-      await respondentApi.dispose();
     }
   });
 });
-

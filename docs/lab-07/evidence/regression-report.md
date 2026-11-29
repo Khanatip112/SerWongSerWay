@@ -4,8 +4,9 @@
 
 - **Branch:** `feature/lab7-tdd`
 - **Base/pre-change commit:** `86ec923b07fdc8266682a9f34cf7a7cfece750c6`
-- **Implementation commit:** `13b5a852bcb3ae20fbef249e03c0de295db72dd8` (TDD Implementation & Regression Testing)
-- **PR #53 review-fix & evidence commit:** follow-up commit on `feature/lab7-tdd` (parent `13b5a852bcb3ae20fbef249e03c0de295db72dd8`)
+- **Original implementation commit:** `13b5a852bcb3ae20fbef249e03c0de295db72dd8` (TDD Implementation & Regression Testing)
+- **CLOSED campaign authorization fix:** `bf53c2043a3a6d7a46d9f970722b035b8ac645e1`
+- **Previous evidence update:** `dbe82f850b8b4c1551887a4f0b1413fb8c6945a0`
 - **Database:** dedicated local PostgreSQL `pastelpulse_test` at
   `127.0.0.1:5435`; no development, recovered, or production database was
   used.
@@ -97,3 +98,4 @@ A disposable `postgres:16-alpine` Docker container (`pastelpulse-lab7-test-db`) 
 | Prisma migrate deploy & status | `server/` | `npx prisma migrate deploy; npx prisma migrate status` | `2026-11-29T15:05:40+07:00` | `2026-11-29T15:06:15+07:00` | Passed (exit 0): 2 migrations applied (`20261120000000_init`, `20261125085752_form_builder`); `Database schema is up to date!` |
 | Closed campaign API tests | `.` | `npm run test --workspace=server -- --run src/test/closedCampaignAccess.test.ts` | `2026-11-29T15:07:20+07:00` | `2026-11-29T15:07:23+07:00` | Passed (exit 0): 1 test file passed; 7 passed, 0 failed, 0 skipped |
 | Complete server regression suite | `.` | `npm run test --workspace=server` | `2026-11-29T15:07:48+07:00` | `2026-11-29T15:08:05+07:00` | Passed (exit 0): 6 test files passed (`formFeatures`, `sprint1`, `closedCampaignAccess`, `submissionRevision`, `uat-swsw-01`, `health`); 69 passed, 0 failed, 0 skipped |
+| Lab 7 Playwright E2E (TEST-15 & TEST-16) | `.` | `npx playwright test e2e/lab7-closed-campaign.spec.ts e2e/lab7-response-revision.spec.ts --project=chromium` | `2026-11-29T15:25:41+07:00` | `2026-11-29T15:25:57+07:00` | Passed (exit 0): 2 passed, 0 failed, 0 skipped (TEST-16 genuinely closes campaign via `closesAt` and verifies read-only view, no Submit button, no editable input) |
