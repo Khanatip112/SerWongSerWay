@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Campaign,
   ContentBlock,
+  AnswerItem,
   Question,
   QuestionConfig,
   QuestionOption,
@@ -34,6 +35,7 @@ type FormCampaign = Partial<Campaign> & {
 interface FormRendererProps {
   campaign: FormCampaign;
   mode: 'preview' | 'live';
+  initialAnswers?: AnswerItem[];
   onSubmit: (answers: AnswerPayload[]) => Promise<boolean>;
   onCancel?: () => void;
   submitting?: boolean;
@@ -76,6 +78,7 @@ function Icon({ kind, filled }: { kind: 'STAR' | 'HEART' | 'THUMBS_UP'; filled: 
 export const FormRenderer: React.FC<FormRendererProps> = ({
   campaign,
   mode,
+  initialAnswers = [],
   onSubmit,
   onCancel,
   submitting = false,
@@ -105,7 +108,18 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
   const isVirtual = sections.length === 1 && sections[0].id === VIRTUAL_SECTION_ID;
 
   const [shuffleSeed] = useState(() => Math.floor(Math.random() * 2147483646) + 1);
-  const [answers, setAnswers] = useState<Record<string, AnswerState>>({});
+  const [answers, setAnswers] = useState<Record<string, AnswerState>>(() =>
+    initialAnswers.reduce<Record<string, AnswerState>>((current, answer) => {
+      if (answer.questionId) {
+        current[answer.questionId] = {
+          ratingValue: answer.ratingValue ?? undefined,
+          textValue: answer.textValue ?? undefined,
+          jsonValue: answer.jsonValue ?? undefined,
+        };
+      }
+      return current;
+    }, {})
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [currentSectionId, setCurrentSectionId] = useState<string>(sections[0]?.id || VIRTUAL_SECTION_ID);
   const [visitedStack, setVisitedStack] = useState<string[]>([]);

@@ -405,10 +405,10 @@ describe('Sprint 1 Integration Tests (TEST-01 to TEST-11)', () => {
   });
 
   // ============================================================================
-  // TEST-08 (AC-08, BR-01): Reject Duplicate Submissions
+  // TEST-08 (AC-08, BR-01): Preserve one response row after a repeat submission
   // ============================================================================
-  describe('TEST-08 (AC-08, BR-01): Duplicate submission rejection with 409 Conflict', () => {
-    it('should reject second submission from respondent1 on same campaign with 409 DUPLICATE_SUBMISSION', async () => {
+  describe('TEST-08 (AC-08, BR-01 historical): One response row per respondent and campaign', () => {
+    it('should revise the existing response instead of creating a second row', async () => {
       const published = await prisma.campaign.findFirst({
         where: { title: SEED_CAMPAIGN_TITLES.published },
         include: { questions: true },
@@ -435,17 +435,19 @@ describe('Sprint 1 Integration Tests (TEST-01 to TEST-11)', () => {
 
       expect(firstRes.status).toBe(201);
 
-      // 2. Second duplicate submission
+      // 2. A valid repeat submission revises the existing response under BR-06.
       const secondRes = await request(app)
         .post(`/api/campaigns/${published!.id}/submissions`)
         .set('Cookie', cookie)
-        .send(payload);
+        .send({
+          answers: [{ questionId: q.id, ratingValue: 3 }],
+        });
 
-      expect(secondRes.status).toBe(409);
-      expect(secondRes.body.error).toBeDefined();
-      expect(secondRes.body.error.code).toBe('DUPLICATE_SUBMISSION');
+      expect(secondRes.status).toBe(200);
+      expect(secondRes.body.data.updated).toBe(true);
+      expect(secondRes.body.data.submissionId).toBe(firstRes.body.data.submissionId);
 
-      // Verify DB count remains exactly 1
+      // TEST-08's one-row invariant remains in force after the requirement amendment.
       const respondent = await prisma.user.findUnique({
         where: { email: SEED_ACCOUNTS.respondent1.email },
       });
@@ -456,6 +458,12 @@ describe('Sprint 1 Integration Tests (TEST-01 to TEST-11)', () => {
         },
       });
       expect(subCount).toBe(1);
+      const persisted = await prisma.submission.findUniqueOrThrow({
+        where: { id: firstRes.body.data.submissionId },
+        include: { answers: true },
+      });
+      expect(persisted.answers).toHaveLength(1);
+      expect(persisted.answers[0].ratingValue).toBe(3);
     });
   });
 

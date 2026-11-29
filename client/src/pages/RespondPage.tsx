@@ -150,9 +150,6 @@ export const RespondPage: React.FC = () => {
         const body = await res.json();
         if (res.ok) {
           setCampaign(body.data);
-          if (body.data.hasSubmitted) {
-            setError('You have already submitted a response to this survey.');
-          }
         } else if (res.status === 403 || res.status === 404) {
           navigate('/campaigns', {
             replace: true,
@@ -190,7 +187,11 @@ export const RespondPage: React.FC = () => {
 
       const body = await res.json();
       if (res.ok) {
-        setSuccess('Your response has been submitted successfully! Thank you for your feedback.');
+        setSuccess(
+          campaign?.hasSubmitted
+            ? 'Your response has been updated successfully.'
+            : 'Your response has been submitted successfully! Thank you for your feedback.'
+        );
         return true;
       }
       setError(body.error?.message || 'Failed to submit response.');
@@ -243,6 +244,9 @@ export const RespondPage: React.FC = () => {
       answerByQuestionId.set(ans.questionId, ans);
     }
   });
+  const campaignIsOpen =
+    campaign.status === 'PUBLISHED' &&
+    (!campaign.closesAt || new Date(campaign.closesAt).getTime() > Date.now());
 
   return (
     <div className="container" style={{ width: '100%', maxWidth: '720px', boxSizing: 'border-box' }}>
@@ -278,85 +282,98 @@ export const RespondPage: React.FC = () => {
               Browse More Surveys
             </Link>
           </div>
-        ) : campaign.hasSubmitted ? (
+        ) : !campaignIsOpen ? (
           <div>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '1rem',
-                flexWrap: 'wrap',
-                gap: '0.5rem',
-              }}
-            >
-              <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                Your Submitted Responses
-              </h2>
-              {campaign.mySubmission?.submittedAt && (
-                <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
-                  Submitted on{' '}
-                  {new Date(campaign.mySubmission.submittedAt).toLocaleString(undefined, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
-                </span>
-              )}
-            </div>
+            <Alert
+              type="error"
+              message="This survey is no longer accepting responses. Saved answers cannot be edited."
+            />
+            {campaign.hasSubmitted ? (
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '1rem',
+                    flexWrap: 'wrap',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                    Your Submitted Responses
+                  </h2>
+                  {campaign.mySubmission?.submittedAt && (
+                    <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
+                      Submitted on{' '}
+                      {new Date(campaign.mySubmission.submittedAt).toLocaleString(undefined, {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                    </span>
+                  )}
+                </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
-              {orderedQuestions.map((q, idx) => {
-                const ans = answerByQuestionId.get(q.id);
-                return (
-                  <div
-                    key={q.id}
-                    style={{
-                      padding: '1rem 1.25rem',
-                      borderRadius: '8px',
-                      backgroundColor: 'var(--color-bg-page)',
-                      border: '1px solid var(--color-border-subtle)',
-                    }}
-                  >
-                    <div style={{ marginBottom: '0.5rem' }}>
-                      <span
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
+                  {orderedQuestions.map((q, idx) => {
+                    const ans = answerByQuestionId.get(q.id);
+                    return (
+                      <div
+                        key={q.id}
                         style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          color: 'var(--color-text-muted)',
-                          textTransform: 'uppercase',
+                          padding: '1rem 1.25rem',
+                          borderRadius: '8px',
+                          backgroundColor: 'var(--color-bg-page)',
+                          border: '1px solid var(--color-border-subtle)',
                         }}
                       >
-                        Question {idx + 1}
-                      </span>
-                      <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-primary)', marginTop: '0.15rem' }}>
-                        {q.prompt}
+                        <div style={{ marginBottom: '0.5rem' }}>
+                          <span
+                            style={{
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              color: 'var(--color-text-muted)',
+                              textTransform: 'uppercase',
+                            }}
+                          >
+                            Question {idx + 1}
+                          </span>
+                          <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-primary)', marginTop: '0.15rem' }}>
+                            {q.prompt}
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            padding: '0.625rem 0.75rem',
+                            borderRadius: '6px',
+                            backgroundColor: '#ffffff',
+                            border: '1px solid var(--color-border-subtle)',
+                          }}
+                        >
+                          {renderReadOnlyAnswer(q, ans)}
+                        </div>
                       </div>
-                    </div>
-                    <div
-                      style={{
-                        padding: '0.625rem 0.75rem',
-                        borderRadius: '6px',
-                        backgroundColor: '#ffffff',
-                        border: '1px solid var(--color-border-subtle)',
-                      }}
-                    >
-                      {renderReadOnlyAnswer(q, ans)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                    );
+                  })}
+                </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                  <Link to="/campaigns" className="btn-outline">
+                    ← Back to Surveys
+                  </Link>
+                </div>
+              </div>
+            ) : (
               <Link to="/campaigns" className="btn-outline">
                 ← Back to Surveys
               </Link>
-            </div>
+            )}
           </div>
         ) : (
           <FormRenderer
             campaign={campaign}
             mode="live"
+            initialAnswers={campaign.mySubmission?.answers}
             onSubmit={handleFormSubmit}
             onCancel={() => navigate('/campaigns')}
             submitting={submitting}

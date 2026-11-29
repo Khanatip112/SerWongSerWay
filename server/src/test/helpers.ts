@@ -2,6 +2,7 @@ import { PrismaClient, UserRole, CampaignStatus, QuestionType } from '@prisma/cl
 import request from 'supertest';
 import type { Express } from 'express';
 import bcrypt from 'bcrypt';
+import { config } from '../config/index.js';
 
 // Test synthetic accounts per docs/sprints/sprint-1/contracts.md
 export const SEED_ACCOUNTS = {
@@ -36,17 +37,16 @@ export const SEED_CAMPAIGN_TITLES = {
   closed: 'Archived Orientation Feedback',
 };
 
-// Determine database URL with safe fallback for test environment
+// Tests may only use the explicitly configured disposable test database.
 function getDatabaseUrl(): string {
-  if (process.env.TEST_DATABASE_URL) {
-    return process.env.TEST_DATABASE_URL;
+  const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+  if (!testDatabaseUrl) {
+    throw new Error('TEST_DATABASE_URL is required for database-backed tests; refusing fallback.');
   }
-  // If explicitly specified in environment, check if port 5433 fallback is needed
-  if (process.env.DATABASE_URL && !process.env.DATABASE_URL.includes('localhost:5432') && !process.env.DATABASE_URL.includes('127.0.0.1:5432')) {
-    return process.env.DATABASE_URL;
+  if (config.DATABASE_URL !== testDatabaseUrl) {
+    throw new Error('The application and test Prisma clients must use the same TEST_DATABASE_URL.');
   }
-  // Default to mapped container on port 5433 for local testing without port collisions
-  return 'postgresql://postgres:postgres@localhost:5433/pastelpulse?schema=public';
+  return testDatabaseUrl;
 }
 
 let testPrismaClient: PrismaClient | null = null;
@@ -63,29 +63,22 @@ export function getTestPrisma(): PrismaClient {
   return testPrismaClient;
 }
 
+async function assertDisposableTestDatabase(prisma: PrismaClient): Promise<void> {
+  const [identity] = await prisma.$queryRaw<
+    Array<{ databaseName: string; databaseUser: string }>
+  >`SELECT current_database() AS "databaseName", current_user AS "databaseUser"`;
+
+  if (identity?.databaseName !== 'pastelpulse_test' || identity.databaseUser !== 'pastelpulse_test_user') {
+    throw new Error('Refusing test database operations: connected database identity is not the dedicated Lab 7 test database.');
+  }
+}
+
 /**
  * Ensures the PostgreSQL database is reachable and seeded with the exact synthetic test accounts.
  */
 export async function ensureDatabaseSeeded(): Promise<void> {
   const prisma = getTestPrisma();
-
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-  } catch (error) {
-    // If the primary URL failed and it was on 5432, attempt fallback to port 5433
-    if (!process.env.TEST_DATABASE_URL) {
-      testPrismaClient = new PrismaClient({
-        datasources: {
-          db: {
-            url: 'postgresql://postgres:postgres@localhost:5433/pastelpulse?schema=public',
-          },
-        },
-      });
-      await testPrismaClient.$queryRaw`SELECT 1`;
-    } else {
-      throw error;
-    }
-  }
+  await assertDisposableTestDatabase(prisma);
 
   const activePrisma = getTestPrisma();
   const passwordHash = await bcrypt.hash('Password123!', 10);
@@ -201,6 +194,7 @@ export async function ensureDatabaseSeeded(): Promise<void> {
  */
 export async function cleanupTestRecords(): Promise<void> {
   const prisma = getTestPrisma();
+  await assertDisposableTestDatabase(prisma);
 
   try {
     // 1. Delete all answers
