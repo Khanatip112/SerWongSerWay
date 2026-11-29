@@ -92,15 +92,15 @@ Review status: **Approved in PR #52 before implementation.** The local
 documentation does not reproduce the reviewer's identity or detailed comments;
 the PR review is the source record.
 
-- [ ] Confirm the old and new behavior match the accepted Sprint 1 evidence.
-- [ ] Confirm impact analysis covers frontend, API, business logic, persistence,
+- [x] Confirm the old and new behavior match the accepted Sprint 1 evidence.
+- [x] Confirm impact analysis covers frontend, API, business logic, persistence,
       authentication, authorization, historical data, migration, dependencies,
       and regression behavior.
-- [ ] Review AC-13/AC-14 for measurable boundary and invalid-input behavior,
+- [x] Review AC-13/AC-14 for measurable boundary and invalid-input behavior,
       and AC-15 for respondent-facing UI behavior.
-- [ ] Confirm TEST-13/TEST-14 verify API and persisted state, and TEST-15
+- [x] Confirm TEST-13/TEST-14 verify API and persisted state, and TEST-15
       verifies answer hydration, revision submission, and success feedback.
-- [ ] Identify any additional race, privacy, or regression risk.
+- [x] Identify any additional race, privacy, or regression risk.
 - [ ] Record reviewer name, date, and actual comments below; do not mark
       approved without the reviewer's explicit decision.
 

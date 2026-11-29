@@ -457,14 +457,41 @@ router.get('/:id', requireAuth, async (req: Request, res: Response): Promise<voi
       return;
     }
 
+    // For RESPONDENT role: PUBLISHED campaigns are always accessible.
+    // CLOSED campaigns are accessible only if the respondent has an existing
+    // submission (read-only view of their own answers). All other statuses
+    // (DRAFT, etc.) remain forbidden.
     if (user.role === UserRole.RESPONDENT && campaign.status !== CampaignStatus.PUBLISHED) {
-      res.status(403).json({
-        error: {
-          code: 'FORBIDDEN',
-          message: 'Access denied to non-published campaign.',
-        },
-      });
-      return;
+      if (campaign.status === CampaignStatus.CLOSED) {
+        // Check whether this respondent has a submission before allowing access.
+        const submissionCheck = await prisma.submission.findUnique({
+          where: {
+            campaignId_respondentId: {
+              campaignId: campaign.id,
+              respondentId: user.id,
+            },
+          },
+          select: { id: true },
+        });
+        if (!submissionCheck) {
+          res.status(403).json({
+            error: {
+              code: 'FORBIDDEN',
+              message: 'Access denied to non-published campaign.',
+            },
+          });
+          return;
+        }
+        // Respondent has a submission — fall through to build mySubmission below.
+      } else {
+        res.status(403).json({
+          error: {
+            code: 'FORBIDDEN',
+            message: 'Access denied to non-published campaign.',
+          },
+        });
+        return;
+      }
     }
 
     let hasSubmitted = false;

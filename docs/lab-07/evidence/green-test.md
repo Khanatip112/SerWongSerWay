@@ -3,12 +3,13 @@
 ## Test context
 
 - **Pre-change commit:** `86ec923b07fdc8266682a9f34cf7a7cfece750c6`
+- **Implementation commit:** `13b5a852bcb3ae20fbef249e03c0de295db72dd8` (TDD Implementation & Regression Testing)
+- **PR #53 review-fix & evidence commit:** follow-up commit on `feature/lab7-tdd` (parent `13b5a852bcb3ae20fbef249e03c0de295db72dd8`)
 - **Branch:** `feature/lab7-tdd`
-- **Implementation commit:** none; changes are uncommitted on the recorded
-  pre-change commit.
 - **Database:** isolated local PostgreSQL test database `pastelpulse_test` on
   `127.0.0.1:5435`.
-- **Skipped tests:** 0.
+- **Skipped tests:** 0 (for `13b5a852bcb3ae20fbef249e03c0de295db72dd8` runs; see below for follow-up environment runs).
+- **Execution timestamps (`+07:00`):** Exact start/end timestamps for the `13b5a852bcb3ae20fbef249e03c0de295db72dd8` runs were not captured in the original log (committed at `2026-11-29T04:15:01+07:00`). Follow-up verification runs on the PR #53 fix are recorded with exact `+07:00` timestamps in [regression-report.md](./regression-report.md).
 
 The same API and Playwright test cases recorded in
 [red-test.md](./red-test.md) were run after implementation. No API assertions

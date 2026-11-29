@@ -4,11 +4,12 @@
 
 - **Branch:** `feature/lab7-tdd`
 - **Base/pre-change commit:** `86ec923b07fdc8266682a9f34cf7a7cfece750c6`
-- **Implementation commit:** none; changes remain uncommitted.
+- **Implementation commit:** `13b5a852bcb3ae20fbef249e03c0de295db72dd8` (TDD Implementation & Regression Testing)
+- **PR #53 review-fix & evidence commit:** follow-up commit on `feature/lab7-tdd` (parent `13b5a852bcb3ae20fbef249e03c0de295db72dd8`)
 - **Database:** dedicated local PostgreSQL `pastelpulse_test` at
   `127.0.0.1:5435`; no development, recovered, or production database was
   used.
-- **Deployment, merge, or push:** none.
+- **Deployment or merge:** none.
 
 ## Regression results
 
@@ -74,3 +75,15 @@ final six-test revision API suite and 62-test backend suite passed.
   millisecond equality case at `closesAt` was not separately exercised.
 - The test database was isolated and disposable; these results do not replace
   a separately managed staging/production verification.
+
+## PR #53 follow-up verification runs (2026-11-29 +07:00)
+
+The following checks were executed on `feature/lab7-tdd` (on top of `13b5a852bcb3ae20fbef249e03c0de295db72dd8`, with the PR #53 closed-campaign read-only access fix and tests):
+
+| Check | Working Directory | Command | Start (`+07:00`) | End (`+07:00`) | Result |
+|---|---|---|---|---|---|
+| Server build | `server/` | `npm run build` | `2026-11-29T14:47:36+07:00` | `2026-11-29T14:48:11+07:00` | Passed (`tsc`, exit 0) |
+| Closed campaign API tests | `.` | `npm run test --workspace=server -- --run src/test/closedCampaignAccess.test.ts` | `2026-11-29T14:49:39+07:00` | `2026-11-29T14:50:04+07:00` | Failed suite (7 skipped, 0 passed, 0 failed assertions): `Can't reach database server at 127.0.0.1:5435` |
+| Client Vitest | `client/` | `npm test` | `2026-11-29T14:52:52+07:00` | `2026-11-29T14:53:00+07:00` | Passed: 1 test file passed, 4 passed, 0 failed, 0 skipped |
+| Client build | `client/` | `npm run build` | `2026-11-29T14:56:06+07:00` | `2026-11-29T14:56:19+07:00` | Passed (`tsc && vite build`, 43 modules transformed, exit 0) |
+| Prisma migrate status | `server/` | `npx prisma migrate status` | `2026-11-29T14:56:20+07:00` | `2026-11-29T14:56:26+07:00` | Failed (exit 1): `P1012: Environment variable not found: DATABASE_URL` (no PostgreSQL listener on ports 5432–5435 in this environment) |
