@@ -3,7 +3,11 @@
 ## Test context
 
 - **Pre-change commit:** `86ec923b07fdc8266682a9f34cf7a7cfece750c6`
-- **Subsequent implementation commit:** `13b5a852bcb3ae20fbef249e03c0de295db72dd8` (committed at `2026-11-29 04:15:01 +07:00`)
+- **Subsequent implementation commit:** `13b5a852bcb3ae20fbef249e03c0de295db72dd8` (TDD Implementation & Regression Testing, committed at `2026-11-29 04:15:01 +07:00`)
+- **CLOSED campaign authorization fix:** `bf53c2043a3a6d7a46d9f970722b035b8ac645e1` (read-only access to closed campaign submissions)
+- **Previous evidence update:** `dbe82f850b8b4c1551887a4f0b1413fb8c6945a0` (Prisma migration & API test verification evidence)
+- **Updated E2E & evidence commit:** `697dd5ba0edce6e1783192c822412d9aed1f44ba` (closed campaign read-only E2E test & evidence)
+- **Final application/test commit:** `f0c6043d5e26e9ed4b4ab5f55de80284c0f1d8f4` (Docker database config & E2E credentials fix)
 - **Branch:** `feature/lab7-tdd`
 - **Application implementation:** unchanged during these runs (run on `86ec923b07fdc8266682a9f34cf7a7cfece750c6` prior to `13b5a852bcb3ae20fbef249e03c0de295db72dd8`).
 - **Execution window (`+07:00`):** Exact start/end timestamps in `YYYY-MM-DD HH:MM:SS +07:00` for the historical pre-change RED runs on `86ec923b07fdc8266682a9f34cf7a7cfece750c6` could not be recovered from local logs; they completed prior to `2026-11-29 04:15:01 +07:00` (commit `13b5a852bcb3ae20fbef249e03c0de295db72dd8`).
