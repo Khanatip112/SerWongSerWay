@@ -87,3 +87,13 @@ The following checks were executed on `feature/lab7-tdd` (on top of `13b5a852bcb
 | Client Vitest | `client/` | `npm test` | `2026-11-29T14:52:52+07:00` | `2026-11-29T14:53:00+07:00` | Passed: 1 test file passed, 4 passed, 0 failed, 0 skipped |
 | Client build | `client/` | `npm run build` | `2026-11-29T14:56:06+07:00` | `2026-11-29T14:56:19+07:00` | Passed (`tsc && vite build`, 43 modules transformed, exit 0) |
 | Prisma migrate status | `server/` | `npx prisma migrate status` | `2026-11-29T14:56:20+07:00` | `2026-11-29T14:56:26+07:00` | Failed (exit 1): `P1012: Environment variable not found: DATABASE_URL` (no PostgreSQL listener on ports 5432–5435 in this environment) |
+
+## PR #53 blocked verification rerun (disposable PostgreSQL 16 container, `bf53c2043a3a6d7a46d9f970722b035b8ac645e1`)
+
+A disposable `postgres:16-alpine` Docker container (`pastelpulse-lab7-test-db`) was started on `127.0.0.1:5435` (`pastelpulse_test` / `pastelpulse_test_user`), verified healthy via `pg_isready`, and used to rerun the previously blocked database and API checks:
+
+| Check | Working Directory | Command | Start (`+07:00`) | End (`+07:00`) | Result |
+|---|---|---|---|---|---|
+| Prisma migrate deploy & status | `server/` | `npx prisma migrate deploy; npx prisma migrate status` | `2026-11-29T15:05:40+07:00` | `2026-11-29T15:06:15+07:00` | Passed (exit 0): 2 migrations applied (`20261120000000_init`, `20261125085752_form_builder`); `Database schema is up to date!` |
+| Closed campaign API tests | `.` | `npm run test --workspace=server -- --run src/test/closedCampaignAccess.test.ts` | `2026-11-29T15:07:20+07:00` | `2026-11-29T15:07:23+07:00` | Passed (exit 0): 1 test file passed; 7 passed, 0 failed, 0 skipped |
+| Complete server regression suite | `.` | `npm run test --workspace=server` | `2026-11-29T15:07:48+07:00` | `2026-11-29T15:08:05+07:00` | Passed (exit 0): 6 test files passed (`formFeatures`, `sprint1`, `closedCampaignAccess`, `submissionRevision`, `uat-swsw-01`, `health`); 69 passed, 0 failed, 0 skipped |
