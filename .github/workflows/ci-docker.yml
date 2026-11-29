@@ -67,11 +67,11 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: toktickit
-          POSTGRES_PASSWORD: toktickit
-          POSTGRES_DB: toktickit
+          POSTGRES_USER: pastelpulse_test_user
+          POSTGRES_PASSWORD: pastelpulse_test_pass
+          POSTGRES_DB: pastelpulse_test
         ports:
-          - 5432:5432
+          - 5435:5432
         # Wait until the DB is healthy before the steps start.
         options: >-
           --health-cmd pg_isready
@@ -126,8 +126,8 @@ jobs:
       - name: Install & Test Backend (Prisma Migrate + Seed + Vitest)
         working-directory: ./server
         env:
-          DATABASE_URL: postgresql://toktickit:toktickit@localhost:5432/toktickit?schema=public
-          TEST_DATABASE_URL: postgresql://toktickit:toktickit@localhost:5432/toktickit?schema=public
+          DATABASE_URL: postgresql://pastelpulse_test_user:pastelpulse_test_pass@localhost:5435/pastelpulse_test?schema=public
+          TEST_DATABASE_URL: postgresql://pastelpulse_test_user:pastelpulse_test_pass@localhost:5435/pastelpulse_test?schema=public
           SESSION_SECRET: ci-test-session-secret-only-not-for-prod
           SEED_DEFAULT_PASSWORD: ci-test-seed-password-only
         run: |
