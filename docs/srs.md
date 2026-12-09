@@ -1,14 +1,14 @@
 # Software Requirements Specification (SRS)
-## Project: Review, Feedback, and Survey System (PastelPulse)
+## Project: Review, Feedback, and Survey System — SerWongSerWay (PastelPulse)
 - **Course:** CPE 334 Introduction to Software Engineering in the Age of AI Agents (Semester 1/2026)
-- **Version:** 1.0 (Engineering Baseline)
-- **Status:** Updated for Deliverable 2 (Sprints 1–3 Baseline); Lab 7 amendment recorded separately in Section 8
+- **Version:** 1.2 (Final Integrated Release — Sprints 1–3 + Lab 7)
+- **Status:** Final Integrated Release (Sprints 1–3 + Lab 7); Lab 7 amendment recorded in Section 9
 ---
 
 ## 1. Stakeholder Problem & Context
 Organizations, event organizers, and academic clubs frequently collect structured surveys and open-ended reviews from participants. Existing ad-hoc tools either lack strict ownership boundaries (allowing unauthorized users to alter or inspect private feedback results) or fail to enforce domain integrity rules such as duplicate-submission prevention and closing deadlines.
 
-**PastelPulse** is a web-based Review, Feedback, and Survey System designed to let authorized Creators publish structured feedback forms and rating campaigns, while enabling Respondents to submit verified responses under strict business-rule and access-control enforcement.
+- **PastelPulse** (deployed publicly as **SerWongSerWay**) is a web-based Review, Feedback, and Survey System designed to let authorized Creators publish structured feedback forms and rating campaigns, while enabling Respondents to submit verified responses under strict business-rule and access-control enforcement.
 
 ---
 
@@ -99,7 +99,7 @@ Organizations, event organizers, and academic clubs frequently collect structure
   - `AC-25`–`AC-27` (`FR-09`, Issue `#47` — Implementing in Deliverable 2): Filter/search results by `rating=1..5` and case-insensitive `q`, `400` on invalid rating bounds, and `403 FORBIDDEN_OWNER_ACCESS`.
   - `AC-28`–`AC-29` (`FR-10`, Issue `#48` — Planned for Final Delivery Dec 13): Export campaign summary CSV (`GET /api/campaigns/:id/export`) for owner only (`403 FORBIDDEN_OWNER_ACCESS` for non-owners).
 
-## 8. Requirement History and Lab 7 Amendment
+## 9. Requirement History and Lab 7 Amendment
 
 The accepted Sprint 1 baseline requirement was:
 

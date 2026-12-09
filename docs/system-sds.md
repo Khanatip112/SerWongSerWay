@@ -1,6 +1,6 @@
 # System-Level Software Design Specification (SDS)
-## Project: Review, Feedback, and Survey System (PastelPulse)
-- **Version:** 1.1 (Updated for Deliverable 2 — Sprints 1–3 Baseline)
+## Project: Review, Feedback, and Survey System — SerWongSerWay (PastelPulse)
+- **Version:** 1.2 (Final Integrated Release — Sprints 1–3 + Lab 7)
 - **Scope:** Architecture, Data Model, UI Theme & Conventions, API Design, Security, and Cloud Deployment Plan
 
 ---
@@ -138,7 +138,7 @@ The application implements a cohesive, high-contrast **Pastel Pink (`#fadadd`)**
 | `PUT /api/campaigns/:id` | `401` | `403 Forbidden` | `403 Forbidden` | Allowed (only `DRAFT` with 0 submissions; else `409`) |
 | `PATCH /api/campaigns/:id/publish` | `401` | `403 Forbidden` | `403 Forbidden` | Allowed (`DRAFT -> PUBLISHED`, `>= 1` question) |
 | `PATCH /api/campaigns/:id/close` | `401` | `403 Forbidden` | `403 Forbidden` | Allowed (`PUBLISHED -> CLOSED`) |
-| `POST /api/campaigns/:id/submissions` | `401` | Allowed (once, if `PUBLISHED`) | `403 Forbidden` | `403 Forbidden` |
+| `POST /api/campaigns/:id/submissions` | `401` | Allowed while `PUBLISHED` (`201` create / `200` revise in place per `FR-11`/`BR-06`) | `403 Forbidden` | `403 Forbidden` |
 | `GET /api/submissions/mine` | `401` | Allowed (own submissions only) | `403 Forbidden` | `403 Forbidden` |
 | `GET /api/campaigns/:id/results` | `401` | `403 FORBIDDEN_OWNER_ACCESS` | `403 FORBIDDEN_OWNER_ACCESS` | Allowed (supports `?rating=1..5&q=...`) |
 | `GET /api/campaigns/:id/export` | `401` | `403 FORBIDDEN_OWNER_ACCESS` | `403 FORBIDDEN_OWNER_ACCESS` | Allowed (CSV attachment — Planned Sprint 3) |
