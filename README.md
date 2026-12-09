@@ -1,186 +1,182 @@
-# PastelPulse - Review, Feedback, and Survey System
+# SerWongSerWay (PastelPulse) — Review, Feedback, and Survey System
 
-PastelPulse is a modern, web-based Review, Feedback, and Survey platform built with a high-contrast Pastel Pink design system. It allows authenticated **Creators** to design and publish surveys and review campaigns, while enabling **Respondents** to submit structured answers under strict business rules (such as single-submission enforcement, lifecycle restrictions, and record-level creator ownership isolation).
+**SerWongSerWay (PastelPulse)** is a full-stack Review, Feedback, and Survey Management System built for **CPE 334: Introduction to Software Engineering in the Age of AI Agents (Semester 1/2026)**. It enables authenticated **Creators** to author, publish, manage, and analyze surveys while allowing **Respondents** to submit and revise responses under strict business-rule and ownership-isolation guards.
+
+- **Course:** CPE 334 Software Engineering (Semester 1/2026)
+- **Team Members:**
+  - `67070501008` Khanatip Nokkhunthot
+  - `67070501080` Chetsada Kiatkamonwong
+- **GitHub Repository:** https://github.com/Khanatip112/SerWongSerWay
+- **Production Cloud Run URL:** https://serwongserway-868440106071.asia-southeast1.run.app
 
 ---
 
-## 📁 Monorepo Architecture
+## Feature Summary (Sprints 1–3 + Lab 7)
+
+### Creator Capabilities
+- **Authentication & Role Guard (`FR-01`, `NFR-01`):** Cookie-based `HttpOnly` JWT session authentication (`CREATOR` vs `RESPONDENT`).
+- **Campaign Authoring & Draft Editing (`FR-02`, `FR-08`, `BR-05`):** Create surveys with 1–5 star ratings, open-ended text, multiple-choice, grid, and multi-section routing; edit `DRAFT` campaigns (`PUT /api/campaigns/:id`) with post-submission question immutability (`409 CAMPAIGN_NOT_EDITABLE`).
+- **Lifecycle Management (`FR-03`, `BR-02`):** Transition owned campaigns `DRAFT -> PUBLISHED` (`PATCH /api/campaigns/:id/publish`, requires `>= 1` question) and `PUBLISHED -> CLOSED` (`PATCH /api/campaigns/:id/close`).
+- **Results Dashboard & Filtering (`FR-06`, `FR-09`, `BR-04`):** View total submissions, average star rating, and itemized responses strictly for owned campaigns (`403 FORBIDDEN_OWNER_ACCESS` for non-owners/respondents per `O-2`); filter by exact star rating (`?rating=1..5`) and case-insensitive keyword search (`?q=...`).
+
+### Respondent Capabilities
+- **Browse & Submit (`FR-04`, `FR-05`, `O-3`):** View active `PUBLISHED` surveys (with `creator.email` omitted from respondent-facing payloads per `O-3`) and submit validated responses (`BR-03`).
+- **In-Place Response Revision (`FR-11`, `BR-06` — Lab 7):** Revise saved answers on an open `PUBLISHED` campaign (`200 OK` atomic in-place update preserving the one-submission-per-user invariant `BR-01`); closed campaigns remain strictly read-only (`422 CAMPAIGN_NOT_OPEN`).
+- **Personal Submission History (`FR-07`):** Dedicated **"My Submissions"** tab (`GET /api/submissions/mine`) strictly isolated by `respondentId`.
+
+---
+
+## Architecture & Tech Stack
+
+- **Frontend (`client/`):** React 18, TypeScript, Vite, React Router, CSS Variables (`#fadadd` Pastel Pink high-contrast theme).
+- **Backend (`server/`):** Node.js 24, Express, TypeScript, Zod validation, Prisma ORM.
+- **Database:** PostgreSQL 16 (`User`, `Campaign`, `Section`, `Question`, `ContentBlock`, `Submission`, `Answer`).
+- **Testing:** Vitest + Supertest (backend & frontend unit/integration), Playwright (E2E), Bash/Python offline deploy script tests.
+- **Infrastructure:** Docker, Docker Compose, GitHub Actions, Google Cloud Run, Cloud SQL (PostgreSQL), Artifact Registry, Secret Manager, Workload Identity Federation.
 
 ```text
-├── client/                     # Frontend (React 18 + TypeScript + Vite)
-│   ├── src/
-│   │   ├── App.tsx             # Main component & system status display
-│   │   ├── index.css           # Global design tokens (--color-brand-pastel: #fadadd, etc.)
-│   │   └── main.tsx            # Entry point
-│   ├── Dockerfile              # Multi-stage client build with Nginx
-│   ├── nginx.conf              # SPA routing & API reverse proxy configuration
-│   └── package.json
-│
-├── server/                     # Backend (Node.js 24 + Express + TypeScript + Prisma + Zod)
-│   ├── prisma/
-│   │   ├── schema.prisma       # Database models (User, Campaign, Question, Submission, Answer)
-│   │   └── seed.ts             # Deterministic seed data script
-│   ├── src/
-│   │   ├── config/             # Zod environment variable parsing
-│   │   ├── db/                 # Prisma client instance
-│   │   ├── routes/             # Health and readiness routes (/api/health, /api/ready)
-│   │   ├── app.ts              # Express application configuration
-│   │   └── index.ts            # Application server bootstrap
-│   ├── Dockerfile              # Server container build
-│   ├── docker-entrypoint.sh    # DB connection wait, schema push & auto-seed
-│   └── package.json
-│
-├── docs/                       # Project specifications & SRS/SDS documentation
-├── Dockerfile                  # Unified production container (API + built SPA on port 3000)
-├── docker-compose.yml          # Container orchestration (Postgres :5434, backend :3000, frontend :5173)
-├── .env.example                # Root environment variables template
-└── package.json                # Monorepo workspaces definition
+├── client/                     # React 18 + TypeScript + Vite SPA
+├── server/                     # Express + TypeScript + Prisma API
+│   ├── prisma/                 # schema.prisma, migrations/, seed.ts
+│   └── src/                    # routes/, middleware/, utils/, test/
+├── deploy/                     # GCP deploy.sh, release.sh, teardown.sh, smoke_test.py, tests/
+├── docs/                       # SRS, Feature Inventory, System SDS, Traceability, Sprint & Lab docs
+├── .github/workflows/          # ci-docker.yml & deploy.yml
+├── docker-compose.yml          # Local container orchestration
+└── Dockerfile                  # Unified production container (port 3000)
 ```
 
 ---
 
-## 🎨 Design System Theme Tokens
+## Reproducible Local Setup
 
-The client implements the cohesive high-contrast Pastel Pink palette defined in `docs/system-sds.md`:
+### Prerequisites
+- **Node.js:** v24+
+- **npm:** v10+
+- **Docker Desktop** (recommended for containerized PostgreSQL and full-stack run)
 
-| Token Name | Hex Value | Purpose |
-| :--- | :--- | :--- |
-| `--color-brand-pastel` | `#fadadd` | Primary brand accent, header background, active tab indicators |
-| `--color-brand-hover` | `#f4c2c7` | Hover / focus state for interactive brand elements |
-| `--color-bg-page` | `#fdf6f7` | Main viewport background |
-| `--color-surface-card` | `#ffffff` | Content cards, modal dialogs, and form containers |
-| `--color-border-subtle` | `#e5d0d3` | Borders and dividers |
-| `--color-text-primary` | `#1a1a1a` | High-contrast body text and headings (> 11:1 on `#fadadd`) |
-| `--color-text-muted` | `#52525b` | Secondary captions and helper text |
-| `--color-accent-action` | `#1a1a1a` | Primary CTA buttons |
-| `--color-error` | `#dc2626` | Validation errors, alert banners, and 403/422 alerts |
-| `--color-success` | `#16a34a` | Submission success banners, active badges |
-| `--color-warning` | `#d97706` | Closed campaign warning badges |
-
----
-
-### Sample Seeded Campaigns
-- **"CPE 334 Course Experience Survey"** (`status: PUBLISHED`): Active survey with 1-5 star rating and open-ended text questions.
-- **"Archived Orientation Feedback"** (`status: CLOSED`): Historical survey verifying `BR-02` submission rejection on closed campaigns.
-
----
-
-## 🚀 Quickstart with Docker Compose
-
-Running via Docker Compose automatically launches PostgreSQL (host port `5434`), applies Prisma schema migrations, seeds test accounts and sample campaigns, and serves both the client (`5173`) and server (`3000`).
-
-1. **Clone and enter repository:**
+### Option A: Docker Compose (Recommended)
+1. **Clone and enter the repository:**
    ```bash
-   cd "Survey System"
+   git clone https://github.com/Khanatip112/SerWongSerWay.git
+   cd SerWongSerWay
    ```
-
-2. **Prepare environment variables:**
+2. **Create `.env` from template:**
    ```bash
    cp .env.example .env
    ```
-
-3. **Build and start all services:**
+   Update `SESSION_SECRET` and synthetic local passwords in `.env` (never commit `.env`).
+3. **Build and start all containers:**
    ```bash
-   docker compose up --build
-   # Or on older Docker versions:
-   docker-compose up --build
+   docker compose up --build -d
    ```
-
-4. **Access the applications (Docker Compose):**
-   - **Frontend UI:** [http://localhost:5173](http://localhost:5173)
-   - **Backend API:** [http://localhost:3000](http://localhost:3000)
-   - **API Health:** [http://localhost:3000/api/health](http://localhost:3000/api/health)
-   - **Database Readiness:** [http://localhost:3000/api/ready](http://localhost:3000/api/ready)
-   - **PostgreSQL (Host Port):** `localhost:5434`
-
-   > **Note (Production / Cloud Run Unified Image):** The root `Dockerfile` serves both the Express API and the built React SPA on **port `3000`** (`http://localhost:3000`).
-
+   Docker Compose automatically starts PostgreSQL (`db` on host port `5436` by default), runs `npx prisma migrate deploy && npm run db:seed` (`migrate`), starts the API (`server` on port `3000`), and starts the Nginx frontend (`client` on port `5173`).
+4. **Verify endpoints:**
+   - **Frontend UI:** http://localhost:5173
+   - **Backend API:** http://localhost:3000
+   - **Liveness Check:** http://localhost:3000/api/health (`200 OK` `{"status":"ok"}`)
+   - **DB Readiness Check:** http://localhost:3000/api/ready (`200 OK` `{"status":"ready","database":"connected"}`)
 5. **Stop containers:**
    ```bash
    docker compose down
-   # To remove persisted database volume:
-   docker compose down -v
+   ```
+
+### Option B: Manual Local Development
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+2. **Configure `server/.env`:**
+   ```bash
+   cp server/.env.example server/.env
+   ```
+   Ensure `DATABASE_URL` points to your running PostgreSQL 16 instance.
+3. **Apply migrations and seed database:**
+   ```bash
+   cd server
+   npx prisma generate
+   npx prisma migrate deploy
+   npm run db:seed
+   cd ..
+   ```
+4. **Start dev servers:**
+   ```bash
+   # Terminal 1: Backend API (http://localhost:4000)
+   npm run server:dev
+
+   # Terminal 2: Frontend Vite dev server (http://localhost:5173)
+   npm run client:dev
    ```
 
 ---
 
-## 💻 Local Development Setup (Without Docker)
+## Synthetic Test Accounts
 
-### Prerequisites
-- **Node.js**: v24 or higher
-- **npm**: v10 or higher
-- **PostgreSQL**: v16 running locally on port `5432` (or via Docker Compose DB on port `5434`: `docker compose up -d db`)
+The idempotent seed script (`server/prisma/seed.ts`) creates the following synthetic accounts for local development and grading. Passwords are read from `SEED_DEFAULT_PASSWORD` or per-account environment variables (`CREATOR1_PASSWORD`, `CREATOR2_PASSWORD`, `RESPONDENT1_PASSWORD`, `RESPONDENT2_PASSWORD`) defined in your local `.env` (never hardcoded in Git).
 
-### 1. Install Dependencies
+| Role | Email | Env Password Variable | Purpose |
+| :--- | :--- | :--- | :--- |
+| `CREATOR` | `creator1@example.com` | `CREATOR1_PASSWORD` / `SEED_DEFAULT_PASSWORD` | Primary survey author & owner |
+| `CREATOR` | `creator2@example.com` | `CREATOR2_PASSWORD` / `SEED_DEFAULT_PASSWORD` | Cross-creator `403` ownership isolation tests |
+| `RESPONDENT` | `respondent1@example.com` | `RESPONDENT1_PASSWORD` / `SEED_DEFAULT_PASSWORD` | Primary survey respondent & history/revision tests |
+| `RESPONDENT` | `respondent2@example.com` | `RESPONDENT2_PASSWORD` / `SEED_DEFAULT_PASSWORD` | Secondary respondent for isolation & filtering tests |
+
+---
+
+## Running Automated & E2E Tests
+
+### 1. Backend Vitest Suite (Isolated PostgreSQL on Port `5435`)
+Start an isolated test PostgreSQL container (matching `.github/workflows/ci-docker.yml`):
 ```bash
-npm install
+docker run --rm -d --name pastelpulse-test-db \
+  -e POSTGRES_USER=pastelpulse_test_user \
+  -e POSTGRES_PASSWORD=pastelpulse_test_pass \
+  -e POSTGRES_DB=pastelpulse_test \
+  -p 5435:5432 postgres:16-alpine
+```
+Run migrations, seed, and Vitest:
+```bash
+cd server
+DATABASE_URL="postgresql://pastelpulse_test_user:pastelpulse_test_pass@localhost:5435/pastelpulse_test?schema=public" \
+TEST_DATABASE_URL="postgresql://pastelpulse_test_user:pastelpulse_test_pass@localhost:5435/pastelpulse_test?schema=public" \
+SESSION_SECRET="local-test-secret" \
+SEED_DEFAULT_PASSWORD="LocalTestPassword123!" \
+npx prisma migrate deploy && npm run db:seed && npm test
 ```
 
-### 2. Configure Environment Variables
-In `server/`:
+### 2. Frontend Vitest Suite
 ```bash
-cp server/.env.example server/.env
-```
-Ensure `DATABASE_URL` in `server/.env` matches your PostgreSQL connection string (`5432` for native local PostgreSQL, or `5434` when using `docker compose up -d db`):
-```env
-PORT=4000
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/pastelpulse?schema=public
-SESSION_SECRET=change_me_to_a_secure_random_secret_in_production
-CLIENT_ORIGIN=http://localhost:5173
-NODE_ENV=development
+cd client && npm test
 ```
 
-### 3. Generate Prisma Client, Apply Schema & Seed Database
+### 3. Playwright E2E Tests
+With the full stack running locally:
 ```bash
-# Push database schema to PostgreSQL
-npm run db:push
-
-# Seed synthetic test users and sample campaigns
-npm run db:seed
+npx playwright test
 ```
 
-### 4. Start Development Servers
-Run backend server and frontend client concurrently or in separate terminals:
-
+### 4. Deploy Script Offline Unit Tests
 ```bash
-# Terminal 1: Backend server (http://localhost:4000)
-npm run server:dev
-
-# Terminal 2: Frontend client (http://localhost:5173)
-npm run client:dev
+bash -n deploy/deploy.sh deploy/teardown.sh deploy/release.sh
+bash deploy/tests/test_deploy_stub.sh
+bash deploy/tests/test_release_stub.sh
+python3 -m unittest discover -s deploy/tests -p 'test_smoke.py'
 ```
 
 ---
 
-## 🧪 Testing & Health Checks
+## CI/CD & Google Cloud Run Deployment
 
-### Check API Health & Database Readiness
-```bash
-# Process liveness probe (use :3000 for Docker Compose / Cloud Run, or :4000 for local server:dev)
-curl -i http://localhost:3000/api/health
-# Response: {"status":"ok"}
-
-# Database connectivity probe (executes SELECT 1)
-curl -i http://localhost:3000/api/ready
-# Response: {"status":"ready","database":"connected"}
-```
-
-### Run Automated Unit and Integration Tests
-```bash
-# Run backend test suite via Vitest
-npm test
-```
+- **CI Pipeline (`.github/workflows/ci-docker.yml`):** Triggered on PRs to `main` / `staging` and reused by `deploy.yml` (`test-and-docker`). Runs offline deploy-script tests, backend Prisma migrate + seed + Vitest against PostgreSQL `5435`, client Vitest + Vite build, and production Docker image build verification.
+- **CD Pipeline (`.github/workflows/deploy.yml`):** Triggered on push to `main` (or manual `workflow_dispatch`). Authenticates to GCP via **Workload Identity Federation** (keyless OIDC, no JSON key files), pushes a commit-SHA-tagged image to Artifact Registry, runs `deploy/release.sh` (executes the Cloud Run migration job before updating the service), and runs `deploy/smoke_test.py` against the live Cloud Run URL.
+- **Commit-SHA Rollback:** Trigger `Deploy demo` manually via `workflow_dispatch` with `image_tag` set to a previously built 40-character commit SHA; tests, build, and migration are skipped and Cloud Run traffic is pointed directly to the verified immutable image digest.
 
 ---
 
-## 📋 Available Root NPM Scripts
-
-- `npm run server:dev` - Run server in watch mode with `tsx` on port `4000`.
-- `npm run server:build` - Compile server TypeScript to `dist/`.
-- `npm run client:dev` - Run Vite dev server on port `5173`.
-- `npm run client:build` - Type-check and build client production bundle.
-- `npm run db:generate` - Generate Prisma Client types.
-- `npm run db:push` - Synchronize schema directly with PostgreSQL.
-- `npm run db:migrate` - Run Prisma migrate in development.
-- `npm run db:seed` - Run idempotent seed script.
-- `npm test` - Run automated test suite with Vitest.
+## Documentation Index
+- [Software Requirements Specification (SRS)](./docs/srs.md)
+- [Feature Inventory](./docs/features.md)
+- [System-Level SDS](./docs/system-sds.md)
+- [Requirements Traceability Matrix](./docs/traceability.md)
+- [Sprint 1 Contracts](./docs/sprints/sprint-1/contracts.md) | [Sprint 2 Contracts](./docs/sprints/sprint-2/contracts.md) | [Sprint 3 Contracts](./docs/sprints/sprint-3/contracts.md)
+- [Lab 7 Engineering Contract](./docs/lab-07/engineering-contract.md)
