@@ -2,12 +2,12 @@ import { test, expect } from '@playwright/test';
 
 test.describe('TEST-12 (AC-12, NFR-04, NFR-05): End-to-End User Journey', () => {
   const syntheticCreator = {
-    email: 'creator1@example.com',
+    email: 'james.and@gmail.com',
     password: 'Password123!',
   };
 
   const syntheticRespondent = {
-    email: 'respondent1@example.com',
+    email: 'amelia.cla@gmail.com',
     password: 'Password123!',
   };
 

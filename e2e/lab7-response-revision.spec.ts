@@ -5,8 +5,8 @@ test.describe('TEST-15 (AC-15): Respondent revises a saved response', () => {
     const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173';
     const creatorApi = await playwright.request.newContext({ baseURL });
     const respondentApi = await playwright.request.newContext({ baseURL });
-    const creator = { email: 'creator1@example.com', password: 'Password123!' };
-    const respondent = { email: 'respondent1@example.com', password: 'Password123!' };
+    const creator = { email: 'james.and@gmail.com', password: 'Password123!' };
+    const respondent = { email: 'amelia.cla@gmail.com', password: 'Password123!' };
 
     try {
       const creatorLogin = await creatorApi.post('/api/auth/login', { data: creator });
